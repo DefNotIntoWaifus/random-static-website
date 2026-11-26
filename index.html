@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII evidence pack for training data</title>
+<meta name="description" content="We are building a command-line tool that you run on your own machines before you train or fine-tune a model on personal data. It writes a one-page PII evidence pack as input for your DPIA. In development. Pilot requests are open.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+
+<header class="page-header">
+  <h1>PII evidence pack for training data</h1>
+  <p class="status">In development. <a href="#pilot">Pilot requests are open</a>.</p>
+</header>
+
+<main>
+
+<p>We are building a command-line tool for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
+
+<p>The pack is input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer (DPO) reviews it and decides.</p>
+
+<p>If you process data for clients, you can give the pack to each client as input for their own DPIA. No data, sample or result leaves your machines, and pseudonymisation keys stay with you.</p>
+
+<section aria-labelledby="h-involves">
+  <h2 id="h-involves">1. What a pilot involves</h2>
+  <table class="kv">
+    <caption class="visually-hidden">What a pilot involves</caption>
+    <tbody>
+      <tr><th scope="row">Status</th><td>The tool is in development. First pilots are planned from January 2027.</td></tr>
+      <tr><th scope="row">Scope</th><td>One evidence pack on one version of one dataset, run on your machines. We never see your data.</td></tr>
+      <tr><th scope="row">Your effort</th><td>Your team marks all PII in a random sample of records, enough to give 300 to 500 PII items. The tool uses this to measure what it missed. Our estimate is 2 to 4 hours of staff time, depending on record length.</td></tr>
+      <tr><th scope="row">Data formats</th><td>The first version reads one format. We pick it from what pilot teams use (question Q1 below).</td></tr>
+      <tr><th scope="row">Detection</th><td>Free detection engines that run on your machines: open-source software or open-weights models, with no calls to outside services. We will choose them using a public benchmark on Spanish text that compares Presidio, GLiNER-PII and OpenAI Privacy Filter. We plan to publish it in December 2026.</td></tr>
+      <tr><th scope="row">Not in the first version</th><td>Special-category data (GDPR Art. 9, for example health or union membership); recall for Catalan and other languages beyond English and Spanish (that text is scanned, but what was missed is not measured); and files such as PDFs or images. The pack lists all of these as not checked.</td></tr>
+      <tr><th scope="row">Price</th><td>€3,000 to €6,000 for a pilot, then €8,000 to €15,000 a year to re-run it on each new dataset version. Nothing is paid before the tool has produced a pack on your own data. These ranges are working estimates; question Q5 asks what you would pay.</td></tr>
+      <!-- FOUNDER: fill name, one-line background, and profile link (replace [profile URL] in both the href and the link text) -->
+      <tr><th scope="row">Who is behind it</th><td>[Full name], [one line on background]. <a href="[profile URL]">[profile URL]</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="h-sample">
+  <h2 id="h-sample">2. Sample evidence pack</h2>
+  <figure class="mockup">
+    <img src="assets/sample-evidence-pack.png" width="1653" height="2339" alt="Sample evidence pack, one A4 page with invented numbers. It shows the dataset checked, a summary (107,056 PII items found, 98.9% removed or pseudonymised, an estimated 4.8 to 9.3% missed), a table of PII types with counts and share missed with 95% confidence intervals, recall on a public English and Spanish benchmark, a list of what was not checked, and a DPO review line.">
+    <figcaption>
+      <span class="caption-line">Sample. Fictional dataset; all numbers are invented to show the format.</span>
+      <span class="caption-links"><a href="assets/sample-evidence-pack.pdf">Open the PDF (A4, 1 page)</a><span class="sep" aria-hidden="true"> | </span><a href="assets/sample-evidence-pack.png">Open the image at full size (PNG)</a></span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="pilot" aria-labelledby="h-pilot">
+  <h2 id="h-pilot">3. Request a pilot</h2>
+  <p>If you want to try the tool on your own data, fill in the form. It asks for your name, work email, company and role, and these seven questions.</p>
+  <ol class="questions">
+    <li><span class="qlabel">Q1</span><span class="qtext">Do you train or fine-tune models on personal data? Which tools or pipeline prepare that training data?</span></li>
+    <li><span class="qlabel">Q2</span><span class="qtext">Is it your own users' or staff data, or your clients' data?</span></li>
+    <li><span class="qlabel">Q3</span><span class="qtext">What would make you need this: a request from your DPO, a client asking, an audit?</span></li>
+    <li><span class="qlabel">Q4</span><span class="qtext">What do you do today instead, and what does that cost you in time or money?</span></li>
+    <li><span class="qlabel">Q5</span><span class="qtext">Who signs the purchase? Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</span></li>
+    <li><span class="qlabel">Q6</span><span class="qtext">How often would you re-run it, for example for each new dataset version?</span></li>
+    <li><span class="qlabel">Q7</span><span class="qtext">Would you try it on your own data? If yes, which dataset, and roughly how many records?</span></li>
+  </ol>
+  <!-- Before publishing: create the form in a Google Workspace account with the Cloud Data Processing Addendum accepted; turn off "require sign-in"; add a required checkbox "I have read the privacy notice at [page URL]#privacy and I consent to this use of my data." -->
+  <!-- GOOGLE_FORM_URL: replace with the Google Form link -->
+  <a class="button" href="GOOGLE_FORM_URL">Request a pilot</a>
+  <p class="note">The form is a Google Form. If you prefer not to use it, email <a href="mailto:[contact email]">[contact email]</a> with the same answers. The privacy notice below explains what happens to your answers.</p>
+  <p class="note">Not ready for a pilot? Email <a href="mailto:[contact email]">[contact email]</a> and we will send you the Spanish benchmark when it is published.</p>
+</section>
+
+<section id="privacy" aria-labelledby="h-privacy">
+  <h2 id="h-privacy">4. Privacy notice for pilot requests</h2>
+  <p class="note">Information under GDPR Art. 13.</p>
+  <table class="kv">
+    <caption class="visually-hidden">Privacy notice for pilot requests</caption>
+    <tbody>
+      <tr><th scope="row">Controller</th><td>[Full name], an individual founder based in Spain. Contact: <a href="mailto:[contact email]">[contact email]</a>.</td></tr>
+      <tr><th scope="row">Data collected</th><td>Your name, work email, company, role, and your answers to the questions above, sent by form or by email. If you only ask for the benchmark: your email address.</td></tr>
+      <tr><th scope="row">Required?</th><td>Sending a request is voluntary. Without your name and work email we cannot reply to you about a pilot.</td></tr>
+      <tr><th scope="row">Purpose</th><td>To reply to you about a pilot, to send you the benchmark if you ask for it, and to research demand for the tool.</td></tr>
+      <tr><th scope="row">Legal basis</th><td>Your consent (GDPR Art. 6(1)(a)). You can withdraw it at any time by email. This does not affect use of your data before you withdraw.</td></tr>
+      <tr><th scope="row">Retention</th><td>Until the end of the research phase, at most 12 months after you contact us. Then your data is deleted.</td></tr>
+      <!-- FOUNDER: name your email provider here and its transfer basis in the Transfers row -->
+      <tr><th scope="row">Processor</th><td>Google, which provides the form service (Google Forms), and [email provider] for email.</td></tr>
+      <tr><th scope="row">Transfers</th><td>Google and [email provider] may process the data outside the EU, including in the United States. Google does this under the EU-US Data Privacy Framework and its standard contractual clauses.</td></tr>
+      <tr><th scope="row">Your rights</th><td>You can ask to access, correct or delete your data, to restrict its use, or to get a copy in a common electronic format. You can also withdraw consent. Email <a href="mailto:[contact email]">[contact email]</a>.</td></tr>
+      <tr><th scope="row">Automated decisions</th><td>None. No profiling.</td></tr>
+      <tr><th scope="row">Complaints</th><td>You can complain to the Spanish data protection authority (AEPD) at <a href="https://www.aepd.es/">aepd.es</a>.</td></tr>
+      <tr><th scope="row">This page</th><td>No cookies, no analytics, no trackers, no external fonts.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer class="page-footer">
+  <p>[Full name], Spain. <a href="mailto:[contact email]">[contact email]</a></p>
+  <p>Page updated November 2026.</p>
+</footer>
+
+</div>
+</body>
+</html>
