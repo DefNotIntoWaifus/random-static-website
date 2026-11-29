@@ -2,105 +2,318 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tamizio: PII evidence pack for training data</title>
-<meta name="description" content="Tamizio is building a command-line tool that you run on your own machines before you train or fine-tune a model on personal data. It writes a one-page PII evidence pack as input for your DPIA. In development. Pilot requests are open.">
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tamizio: PII evidence packs for AI training data</title>
+<meta name="description" content="A command-line tool you run on your own machines before training on personal data. It redacts PII, measures what it missed and writes a one-page evidence pack for your DPIA. Pilots from January 2027.">
+<meta name="theme-color" content="#f3f4f6">
+<link rel="canonical" href="https://tamizio.eu/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tamizio.eu/">
+<meta property="og:title" content="Tamizio: PII evidence packs for AI training data">
+<meta property="og:description" content="Run it on your own machines before training. It redacts PII, measures what it missed and writes a one-page pack for your DPIA.">
+<meta property="og:image" content="https://tamizio.eu/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/familjen-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+<script>
+  // Old links to the privacy notice used #privacy on this page.
+  if (location.hash === "#privacy") location.replace("privacy.html");
+  // Hide the hero words only while Motion brings them in; never under reduced motion.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("js-enter");
+    setTimeout(function () { document.documentElement.classList.remove("js-enter"); }, 2500);
+  }
+</script>
 </head>
 <body>
-<div class="container">
 
-<header class="page-header">
-  <div>
-    <h1>Tamizio</h1>
-    <p class="subtitle">PII evidence pack for training data</p>
+<header class="nav">
+  <div class="wrap">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="brand" href="./" aria-label="Tamizio, home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="7" cy="7" r="1.7"/><circle cx="12" cy="7" r="1.7"/><circle cx="17" cy="7" r="1.7"/><circle cx="7" cy="12" r="1.7"/><circle cx="17" cy="12" r="1.7"/><circle cx="7" cy="17" r="1.7"/><circle cx="12" cy="17" r="1.7"/></g><g fill="none" stroke="#1f2de6" stroke-width="1.4"><circle cx="12" cy="12" r="1.6"/><circle cx="17" cy="17" r="1.6"/></g></svg>
+      Tamizio
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#pack">Evidence pack</a>
+      <a href="#pilot">Pilot</a>
+      <a class="btn btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot</a>
+    </nav>
   </div>
-  <p class="status">In development. <a href="#pilot">Pilot requests are open</a>.</p>
 </header>
 
-<main>
+<main id="top">
 
-<p>Tamizio is a command-line tool we are building for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access, so no data, sample or result leaves your machines, and pseudonymisation keys stay with you. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
+<!-- HERO -->
+<section class="hero" aria-labelledby="hero-h">
+  <div class="wrap">
+    <div class="hero__text">
+      <p class="notice" data-enter-item><span class="dot" aria-hidden="true"></span>In development. First pilots from January 2027.</p>
+      <h1 class="h1" id="hero-h">PII evidence packs for the data you train on</h1>
+      <p class="lead" data-enter-item>A command-line tool you run on your own machines before training or fine-tuning a model. It removes personal data, measures how much it missed, and writes a one-page pack for your DPIA.</p>
+      <div class="btn-row" data-enter-item>
+        <a class="btn btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot <svg class="arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn btn--secondary" href="#pack">See a sample pack</a>
+      </div>
+    </div>
 
-<p>The pack is input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer (DPO) reviews it and decides.</p>
+    <div class="hero__visual" data-enter-media>
+      <div class="term" role="img" aria-label="A terminal running tamizio scan on a fictional helpdesk dataset of 120,000 records, offline. It finds 107,056 PII items, estimates 4.8 to 9.3 percent missed, and writes a redacted copy and an evidence pack.">
+        <div class="term__bar">
+          <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="term__title">your-server: ~/datasets</span>
+          <button class="term__replay" type="button" data-replay hidden>Replay</button>
+        </div>
+        <div class="term__body" data-term aria-hidden="true">
+          <div class="term__line"><span class="prompt">$ </span><span class="c-cmd" data-type>tamizio scan ./helpdesk-tickets --labels labels.jsonl</span></div>
+          <div class="term__line c-mut"># sample run on fictional data</div>
+          <div class="term__line"><span class="c-mut">network   </span>off, no outbound connections</div>
+          <div class="term__line"><span class="c-mut">input     </span>120,000 records, version 2026-11-03</div>
+          <div class="term__line"><span class="c-mut">scanning  </span><span class="bar" data-bar></span> <span class="c-ok" data-done>done</span></div>
+          <div class="term__line"> </div>
+          <div class="term__table">
+            <span class="c-mut">PII type</span><span class="c-mut">found</span><span class="c-mut">missed</span>
+            <span>Person names</span><span>48,310</span><span>7%</span>
+            <span>Email addresses</span><span>21,904</span><span>0%</span>
+            <span>Phone numbers</span><span>15,672</span><span>7%</span>
+            <span>Customer IDs</span><span>9,870</span><span>9%</span>
+            <span>Postal addresses</span><span>6,935</span><span class="c-warn">21%</span>
+            <span>DNI / NIE</span><span>3,118</span><span>0%</span>
+            <span>IBAN</span><span>1,247</span><span>0%</span>
+            <span class="c-cmd">Total</span><span class="c-cmd">107,056</span><span class="c-acc">4.8-9.3%</span>
+          </div>
+          <div class="term__line"> </div>
+          <div class="term__line"><span class="c-ok">✓</span> redacted copy  <span class="c-mut">./pack/tickets.parquet</span></div>
+          <div class="term__line"><span class="c-ok">✓</span> evidence pack  <span class="c-mut">./pack/evidence-pack.pdf</span></div>
+          <div class="term__line"><span class="prompt">$ </span><span class="caret"></span></div>
+        </div>
+      </div>
+    </div>
 
-<p>If you process data for clients, you can give the pack to each client as input for their own DPIA.</p>
-
-<section aria-labelledby="h-involves">
-  <h2 id="h-involves">1. What a pilot involves</h2>
-  <table class="kv">
-    <caption class="visually-hidden">What a pilot involves</caption>
-    <tbody>
-      <tr><th scope="row">Status</th><td>The tool is in development. First pilots are planned from January 2027.</td></tr>
-      <tr><th scope="row">Scope</th><td>One evidence pack on one version of one dataset, run on your machines. We never see your data, so the pilot needs no data processing agreement.</td></tr>
-      <tr><th scope="row">Your effort</th><td>Your team marks all PII in a random sample of records, enough to give 300 to 500 PII items. The tool uses this to measure what it missed. Our estimate is 2 to 4 hours of staff time, depending on record length.</td></tr>
-      <tr><th scope="row">Data formats</th><td>The first version reads one format. We pick it from what pilot teams use (question Q1 below).</td></tr>
-      <tr><th scope="row">Detection</th><td>Free detection engines that run on your machines: open-source software or open-weights models, with no calls to outside services. We will choose them using a public benchmark on Spanish text that compares Presidio, GLiNER-PII and OpenAI Privacy Filter. We plan to publish it in December 2026.</td></tr>
-      <tr><th scope="row">Not in the first version</th><td>Special-category data (GDPR Art. 9, for example health or union membership); recall for Catalan and other languages beyond English and Spanish (that text is scanned, but what was missed is not measured); and files such as PDFs or images. The pack lists all of these as not checked.</td></tr>
-      <tr><th scope="row">Price</th><td>€3,000 to €6,000 for a pilot, then €8,000 to €15,000 a year to re-run it on each new dataset version. Nothing is paid before the tool has produced a pack on your own data. These ranges are working estimates; question Q5 asks what you would pay.</td></tr>
-      <tr><th scope="row">Who is behind it</th><td>Andreu Paneque, founder, based in Spain. <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></td></tr>
-    </tbody>
-  </table>
+    <ul class="facts" data-enter-item>
+      <li class="fact">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M7.5 8.6A5 5 0 0 0 5.5 10m9 0a5 5 0 0 0-3.3-1.9M2 7a11 11 0 0 1 3-1.9m10 1.9a11 11 0 0 0-6.6-2.4M8.6 12.3a2 2 0 0 1 2.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="15" r="1" fill="currentColor"/></svg>
+        <span><strong>Runs offline</strong>No data, sample or result leaves your machines.</span>
+      </li>
+      <li class="fact">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.5" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 11l8-8m-3 3l2 2m-4 0l1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span><strong>Your keys stay with you</strong>Pseudonymisation keys never leave your side.</span>
+      </li>
+      <li class="fact">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/></svg>
+        <span><strong>Misses are measured</strong>On a sample your own team labels.</span>
+      </li>
+    </ul>
+  </div>
 </section>
 
-<section aria-labelledby="h-sample">
-  <h2 id="h-sample">2. Sample evidence pack</h2>
-  <figure class="mockup">
-    <img src="assets/sample-evidence-pack.png" width="1653" height="2339" alt="Sample evidence pack, one A4 page with invented numbers. It shows the dataset checked, a summary (107,056 PII items found, 98.9% removed or pseudonymised, an estimated 4.8 to 9.3% missed), a table of PII types with counts and share missed with 95% confidence intervals, recall on a public English and Spanish benchmark, a list of what was not checked, and a DPO review line.">
-    <figcaption>
-      <span class="caption-line">Sample. Fictional dataset; all numbers are invented to show the format.</span>
-      <span class="caption-links"><a href="assets/sample-evidence-pack.pdf">Open the PDF (A4, 1 page)</a><span class="sep" aria-hidden="true"> | </span><a href="assets/sample-evidence-pack.png">Open the image at full size (PNG)</a></span>
-    </figcaption>
-  </figure>
+<!-- HOW IT WORKS -->
+<section class="section section--alt" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">How it works</p>
+      <h2 class="h2" id="how-h">Three steps, all on your machines. <span class="muted">Nothing is sent to us.</span></h2>
+    </div>
+
+    <ol class="steps">
+      <li class="step">
+        <div class="step__visual" aria-hidden="true">
+          <div class="v-cmd">
+            <div class="row"><span>“Ana Ruiz”</span><span class="tag tag--x">[NAME]</span></div>
+            <div class="row"><span>ana.ruiz@…</span><span class="tag tag--x">[EMAIL]</span></div>
+            <div class="row"><span>ES91 2100 …</span><span class="tag tag--x">[IBAN]</span></div>
+            <div class="row"><span>CUST-48213</span><span class="tag">h:9f2c41d7</span></div>
+            <div class="row"><b>Support team</b><span class="tag">kept</span></div>
+          </div>
+        </div>
+        <div class="step__body">
+          <span class="step__n">01  Scan</span>
+          <h3 class="h3">Find and treat the personal data</h3>
+          <p>Point the tool at one version of one dataset. Free detection engines that run locally find names, emails, phone numbers, IDs, IBANs and addresses, then remove or pseudonymise them by your rules.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="step__visual" aria-hidden="true">
+          <div class="v-ci">
+            <div class="r"><span>Names</span><span class="track"><span class="ci" style="left:10%;width:18%"></span><span class="pt" style="left:17.5%"></span></span><span class="v">7%</span></div>
+            <div class="r"><span>Phones</span><span class="track"><span class="ci" style="left:7.5%;width:30%"></span><span class="pt" style="left:17.5%"></span></span><span class="v">7%</span></div>
+            <div class="r"><span>Addresses</span><span class="track"><span class="ci" style="left:27.5%;width:62.5%"></span><span class="pt" style="left:52.5%"></span></span><span class="v">21%</span></div>
+            <div class="r"><span>Total</span><span class="track"><span class="ci" style="left:12%;width:11%"></span><span class="pt" style="left:16.75%"></span></span><span class="v">6.7%</span></div>
+          </div>
+        </div>
+        <div class="step__body">
+          <span class="step__n">02  Measure</span>
+          <h3 class="h3">Measure what it missed</h3>
+          <p>Your team marks all PII in a random sample, 300 to 500 items, about 2 to 4 hours of work. The tool checks itself against it and reports the share missed, with a 95% confidence interval.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="step__visual" aria-hidden="true">
+          <div class="v-doc">
+            <i class="t"></i><i style="width:90%"></i><i style="width:60%"></i>
+            <div class="g"><i></i><i></i><i></i><i></i></div>
+            <i class="k"></i><i class="k"></i><i class="k"></i><i class="k"></i>
+            <i style="width:80%"></i><i style="width:65%"></i>
+            <div class="sig"><span>DPO</span><i></i></div>
+          </div>
+        </div>
+        <div class="step__body">
+          <span class="step__n">03  Report</span>
+          <h3 class="h3">Hand one page to your DPO</h3>
+          <p>You get a redacted copy and a one-page evidence pack, input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer reviews it and decides.</p>
+        </div>
+      </li>
+    </ol>
+
+    <p class="after-steps"><span class="label">For processors</span><span>If you process data for clients, give each client the pack as input for their own DPIA.</span></p>
+  </div>
 </section>
 
-<section id="pilot" aria-labelledby="h-pilot">
-  <h2 id="h-pilot">3. Request a pilot</h2>
-  <p>If you want to try the tool on your own data, fill in the form. It asks for your name, work email, company and role, and these seven questions.</p>
-  <ol class="questions">
-    <li><span class="qlabel">Q1</span><span class="qtext">Do you train or fine-tune models on personal data? Which tools or pipeline prepare that training data?</span></li>
-    <li><span class="qlabel">Q2</span><span class="qtext">Is it your own users' or staff data, or your clients' data?</span></li>
-    <li><span class="qlabel">Q3</span><span class="qtext">What would make you need this: a request from your DPO, a client asking, an audit?</span></li>
-    <li><span class="qlabel">Q4</span><span class="qtext">What do you do today instead, and what does that cost you in time or money?</span></li>
-    <li><span class="qlabel">Q5</span><span class="qtext">Who signs the purchase? Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</span></li>
-    <li><span class="qlabel">Q6</span><span class="qtext">How often would you re-run it, for example for each new dataset version?</span></li>
-    <li><span class="qlabel">Q7</span><span class="qtext">Would you try it on your own data? If yes, which dataset, and roughly how many records?</span></li>
-  </ol>
-  <a class="button" href="https://tally.so/r/8NxWBP">Request a pilot</a>
-  <p class="note">The form is hosted by Tally, a Belgian form service that stores answers in the EU. If you prefer not to use it, email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> with the same answers, in Spanish or English. The privacy notice below explains what happens to your answers.</p>
-  <p class="note">Not ready for a pilot? Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> and we will send you the Spanish benchmark when it is published.</p>
+<!-- EVIDENCE PACK (the moment) -->
+<section class="section dark pack" id="pack" aria-labelledby="pack-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">The evidence pack</p>
+      <h2 class="h2" id="pack-h">One page: what you know, and what you don’t. <span class="muted">Sample with invented numbers.</span></h2>
+    </div>
+
+    <div class="pack__grid">
+      <div class="pack__list">
+        <article class="chapter" data-chapter="0">
+          <h3 class="h3">What was found, and what was done</h3>
+          <span class="num">107,056 items</span>
+          <p>PII found in 71,480 of 120,000 records. 98.9% removed or pseudonymised; 1,208 kept by your allowlist.</p>
+        </article>
+        <article class="chapter" data-chapter="1">
+          <h3 class="h3">How much was probably missed</h3>
+          <span class="num">4.8 to 9.3%</span>
+          <p>Measured on 480 items your team labelled, per PII type, each with a 95% confidence interval. A type with zero misses is not called clean.</p>
+        </article>
+        <article class="chapter" data-chapter="2">
+          <h3 class="h3">Recall on a public benchmark</h3>
+          <span class="num">English and Spanish</span>
+          <p>The same engines and settings on an open set anyone can rerun, so you can compare tools on equal terms.</p>
+        </article>
+        <article class="chapter" data-chapter="3">
+          <h3 class="h3">What was not checked</h3>
+          <span class="num">Listed, not hidden</span>
+          <p>Attachments, other languages, special-category data. The pack names every gap, then leaves a line for your DPO to sign.</p>
+        </article>
+      </div>
+
+      <div class="pack__sticky">
+        <div class="paper" data-paper>
+          <div data-paper-inner style="position:absolute;inset:0 auto auto 0;width:100%;transform-origin:0 0">
+            <img src="assets/sample-evidence-pack.webp" width="1240" height="1755" alt="Sample evidence pack, one A4 page with invented numbers: the dataset checked, a summary of 107,056 PII items found with an estimated 4.8 to 9.3 percent missed, a table of PII types with share missed and 95% confidence intervals, recall on an English and Spanish benchmark, a list of what was not checked, and a line for the DPO to sign." style="position:relative">
+          </div>
+        </div>
+        <p class="pack__links"><a class="link" href="assets/sample-evidence-pack.pdf">Open the sample PDF (A4, 1 page)</a><a class="link" href="assets/sample-evidence-pack.png">Full-size image</a></p>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section id="privacy" aria-labelledby="h-privacy">
-  <h2 id="h-privacy">4. Privacy notice for pilot requests</h2>
-  <p class="note">Information under GDPR Art. 13.</p>
-  <table class="kv">
-    <caption class="visually-hidden">Privacy notice for pilot requests</caption>
-    <tbody>
-      <tr><th scope="row">Controller</th><td>Andreu Paneque, founder of Tamizio, based in Spain. Tamizio is not yet a registered company. Contact: <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</td></tr>
-      <tr><th scope="row">Data collected</th><td>Your name, work email, company, role, and your answers to the questions above, sent by form or by email. If you only ask for the benchmark: your email address.</td></tr>
-      <tr><th scope="row">Required?</th><td>Sending a request is voluntary. Without your name and work email we cannot reply to you about a pilot.</td></tr>
-      <tr><th scope="row">Purpose</th><td>To reply to you about a pilot, to send you the benchmark if you ask for it, and to research demand for the tool.</td></tr>
-      <tr><th scope="row">Legal basis</th><td>Your consent (GDPR Art. 6(1)(a)). You can withdraw it at any time by email. This does not affect use of your data before you withdraw.</td></tr>
-      <tr><th scope="row">Retention</th><td>Until the end of the research phase, at most 12 months after you contact us. Then your data is deleted.</td></tr>
-      <!-- FOUNDER: confirm the Zoho entity on your invoice and that the Zoho DPA is accepted (Tally's DPA is part of its terms). -->
-      <tr><th scope="row">Processors</th><td>Tally BV (Belgium), which hosts the form and stores the answers in the EU. Zoho Corporation B.V. (Netherlands), which provides the hello@tamizio.eu mailbox from its EU data centre.</td></tr>
-      <tr><th scope="row">Transfers</th><td>Tally and Zoho store the data in the EU. Some of their service providers or support teams are outside the EU, for example in the United States. Those transfers rely on the EU standard contractual clauses. GitHub, which hosts this page, is in the United States and relies on the EU-US Data Privacy Framework.</td></tr>
-      <tr><th scope="row">Your rights</th><td>You can ask to access, correct or delete your data, to restrict its use, or to get a copy in a common electronic format. You can also withdraw consent. Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</td></tr>
-      <tr><th scope="row">Automated decisions</th><td>None. No profiling.</td></tr>
-      <tr><th scope="row">Complaints</th><td>You can complain to the Spanish data protection authority (AEPD) at <a href="https://www.aepd.es/">aepd.es</a>.</td></tr>
-      <tr><th scope="row">This page</th><td>No cookies, analytics, trackers or external fonts. The page is hosted on GitHub Pages (GitHub, United States), which may log visitor IP addresses for security.</td></tr>
-    </tbody>
-  </table>
+<!-- PILOT TERMS -->
+<section class="section" id="pilot" aria-labelledby="pilot-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">The pilot</p>
+      <h2 class="h2" id="pilot-h">One pack on one dataset. <span class="muted">On your machines, with your data.</span></h2>
+    </div>
+
+    <div class="terms">
+      <aside class="terms__aside">
+        <div class="price">
+          <p class="label">Price</p>
+          <p class="price__fig">€3,000 to €6,000<small>for a pilot</small></p>
+          <p class="price__fig">€8,000 to €15,000<small>a year to re-run on each new dataset version</small></p>
+          <hr>
+          <p class="check"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nothing is paid before the tool has produced a pack on your own data.</span></p>
+          <p>These ranges are working estimates. The form asks what you would pay.</p>
+        </div>
+      </aside>
+
+      <dl class="terms__list">
+        <div class="term-row"><dt>Status</dt><dd>The tool is in development. <strong>First pilots are planned from January 2027.</strong></dd></div>
+        <div class="term-row"><dt>Scope</dt><dd>One evidence pack on one version of one dataset, run on your machines. We never see your data, so the pilot needs no data processing agreement.</dd></div>
+        <div class="term-row"><dt>Your effort</dt><dd>Your team marks all PII in a random sample of records, enough to give 300 to 500 PII items. Our estimate is 2 to 4 hours of staff time, depending on record length.</dd></div>
+        <div class="term-row"><dt>Data formats</dt><dd>The first version reads one format. We pick it from what pilot teams use.</dd></div>
+        <div class="term-row"><dt>Detection</dt><dd>Free engines that run on your machines, with no calls to outside services. We choose them with a public benchmark on Spanish text comparing Presidio, GLiNER-PII and OpenAI Privacy Filter, planned for December 2026.</dd></div>
+        <div class="term-row"><dt>Not in version 1</dt><dd>Special-category data (GDPR Art. 9); measured recall for Catalan and other languages beyond English and Spanish; PDFs and images. The pack lists all of these as not checked.</dd></div>
+        <!-- FOUNDER: add one line of background and a profile link here. -->
+        <div class="term-row"><dt>Who is behind it</dt><dd>Andreu Paneque, founder, based in Spain. <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- REQUEST -->
+<section class="section section--alt" id="request" aria-labelledby="request-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">Request a pilot</p>
+      <h2 class="h2" id="request-h">Seven questions. <span class="muted">Answer in Spanish or English.</span></h2>
+    </div>
+
+    <div class="request">
+      <ol class="qs">
+        <li><span>Q1</span>Do you train or fine-tune models on personal data? Which tools or pipeline prepare that training data?</li>
+        <li><span>Q2</span>Is it your own users’ or staff data, or your clients’ data?</li>
+        <li><span>Q3</span>What would make you need this: a request from your DPO, a client asking, an audit?</li>
+        <li><span>Q4</span>What do you do today instead, and what does that cost you in time or money?</li>
+        <li><span>Q5</span>Who signs the purchase? Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</li>
+        <li><span>Q6</span>How often would you re-run it, for example for each new dataset version?</li>
+        <li><span>Q7</span>Would you try it on your own data? If yes, which dataset, and roughly how many records?</li>
+      </ol>
+
+      <div class="cta dark">
+        <h3 class="h3">Try it on your own data</h3>
+        <p>The form asks for your name, work email, company and role, then these seven questions. It is hosted by Tally, a Belgian service that stores answers in the EU.</p>
+        <a class="btn btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot <svg class="arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p>Prefer email? Send the same answers to <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</p>
+        <hr>
+        <p><strong style="color:var(--dark-ink);font-weight:500">Not ready for a pilot?</strong> Email <a class="link" href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">hello@tamizio.eu</a> and we will send you the Spanish benchmark when it is published.</p>
+        <p><a class="link" href="privacy.html">Privacy notice for pilot requests</a></p>
+      </div>
+    </div>
+  </div>
 </section>
 
 </main>
 
-<footer class="page-footer">
-  <p>Tamizio. Andreu Paneque, Spain. <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></p>
-  <p>Page updated November 2026.</p>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <p class="footer__word" aria-hidden="true">Tamizio</p>
+      <div class="footer__cols">
+        <div>
+          <h3>Product</h3>
+          <ul>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#pack">Evidence pack</a></li>
+            <li><a href="#pilot">Pilot</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <ul>
+            <li><a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></li>
+            <li><a href="https://tally.so/r/8NxWBP">Request a pilot</a></li>
+            <li><a href="privacy.html">Privacy notice</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer__legal">
+      <p>Tamizio. Andreu Paneque, Spain.</p>
+      <p>No cookies, analytics or trackers. Updated November 2026.</p>
+    </div>
+  </div>
 </footer>
 
-</div>
+<script src="assets/js/motion.min.js"></script>
+<script src="assets/js/site.js"></script>
 </body>
 </html>
