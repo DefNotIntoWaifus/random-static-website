@@ -20,11 +20,11 @@
 
 <main>
 
-<p>Tamizio is a command-line tool we are building for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
+<p>Tamizio is a command-line tool we are building for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access, so no data, sample or result leaves your machines, and pseudonymisation keys stay with you. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
 
 <p>The pack is input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer (DPO) reviews it and decides.</p>
 
-<p>If you process data for clients, you can give the pack to each client as input for their own DPIA. No data, sample or result leaves your machines, and pseudonymisation keys stay with you.</p>
+<p>If you process data for clients, you can give the pack to each client as input for their own DPIA.</p>
 
 <section aria-labelledby="h-involves">
   <h2 id="h-involves">1. What a pilot involves</h2>
@@ -32,7 +32,7 @@
     <caption class="visually-hidden">What a pilot involves</caption>
     <tbody>
       <tr><th scope="row">Status</th><td>The tool is in development. First pilots are planned from January 2027.</td></tr>
-      <tr><th scope="row">Scope</th><td>One evidence pack on one version of one dataset, run on your machines. We never see your data.</td></tr>
+      <tr><th scope="row">Scope</th><td>One evidence pack on one version of one dataset, run on your machines. We never see your data, so the pilot needs no data processing agreement.</td></tr>
       <tr><th scope="row">Your effort</th><td>Your team marks all PII in a random sample of records, enough to give 300 to 500 PII items. The tool uses this to measure what it missed. Our estimate is 2 to 4 hours of staff time, depending on record length.</td></tr>
       <tr><th scope="row">Data formats</th><td>The first version reads one format. We pick it from what pilot teams use (question Q1 below).</td></tr>
       <tr><th scope="row">Detection</th><td>Free detection engines that run on your machines: open-source software or open-weights models, with no calls to outside services. We will choose them using a public benchmark on Spanish text that compares Presidio, GLiNER-PII and OpenAI Privacy Filter. We plan to publish it in December 2026.</td></tr>
@@ -66,9 +66,10 @@
     <li><span class="qlabel">Q6</span><span class="qtext">How often would you re-run it, for example for each new dataset version?</span></li>
     <li><span class="qlabel">Q7</span><span class="qtext">Would you try it on your own data? If yes, which dataset, and roughly how many records?</span></li>
   </ol>
+  <!-- Before publishing the Tally form: add a required checkbox "I have read the privacy notice at https://tamizio.eu/#privacy and I consent to this use of my data."; in Tally settings, turn off IP/metadata collection if available. -->
   <!-- TALLY_FORM_URL: the live Tally form link -->
   <a class="button" href="TALLY_FORM_URL">Request a pilot</a>
-  <p class="note">The form is hosted by Tally, a Belgian form service that stores answers in the EU. If you prefer not to use it, email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> with the same answers. The privacy notice below explains what happens to your answers.</p>
+  <p class="note">The form is hosted by Tally, a Belgian form service that stores answers in the EU. If you prefer not to use it, email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> with the same answers, in Spanish or English. The privacy notice below explains what happens to your answers.</p>
   <p class="note">Not ready for a pilot? Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> and we will send you the Spanish benchmark when it is published.</p>
 </section>
 
@@ -84,8 +85,9 @@
       <tr><th scope="row">Purpose</th><td>To reply to you about a pilot, to send you the benchmark if you ask for it, and to research demand for the tool.</td></tr>
       <tr><th scope="row">Legal basis</th><td>Your consent (GDPR Art. 6(1)(a)). You can withdraw it at any time by email. This does not affect use of your data before you withdraw.</td></tr>
       <tr><th scope="row">Retention</th><td>Until the end of the research phase, at most 12 months after you contact us. Then your data is deleted.</td></tr>
-      <tr><th scope="row">Processors</th><td>Tally BV (Belgium), which hosts the form and stores the answers in the EU. Zoho, which provides the hello@tamizio.eu mailbox from its EU data centre.</td></tr>
-      <tr><th scope="row">Transfers</th><td>Tally and Zoho store the data in the EU. Some of their service providers or support teams are outside the EU, for example in the United States. Those transfers rely on the EU standard contractual clauses.</td></tr>
+      <!-- FOUNDER: confirm the Zoho entity on your invoice and that the Zoho DPA is accepted (Tally's DPA is part of its terms). -->
+      <tr><th scope="row">Processors</th><td>Tally BV (Belgium), which hosts the form and stores the answers in the EU. Zoho Corporation B.V. (Netherlands), which provides the hello@tamizio.eu mailbox from its EU data centre.</td></tr>
+      <tr><th scope="row">Transfers</th><td>Tally and Zoho store the data in the EU. Some of their service providers or support teams are outside the EU, for example in the United States. Those transfers rely on the EU standard contractual clauses. GitHub, which hosts this page, is in the United States and relies on the EU-US Data Privacy Framework.</td></tr>
       <tr><th scope="row">Your rights</th><td>You can ask to access, correct or delete your data, to restrict its use, or to get a copy in a common electronic format. You can also withdraw consent. Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</td></tr>
       <tr><th scope="row">Automated decisions</th><td>None. No profiling.</td></tr>
       <tr><th scope="row">Complaints</th><td>You can complain to the Spanish data protection authority (AEPD) at <a href="https://www.aepd.es/">aepd.es</a>.</td></tr>
