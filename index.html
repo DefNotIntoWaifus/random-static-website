@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PII evidence pack for training data</title>
-<meta name="description" content="We are building a command-line tool that you run on your own machines before you train or fine-tune a model on personal data. It writes a one-page PII evidence pack as input for your DPIA. In development. Pilot requests are open.">
+<title>Tamizio: PII evidence pack for training data</title>
+<meta name="description" content="Tamizio is building a command-line tool that you run on your own machines before you train or fine-tune a model on personal data. It writes a one-page PII evidence pack as input for your DPIA. In development. Pilot requests are open.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="container">
 
 <header class="page-header">
-  <h1>PII evidence pack for training data</h1>
+  <div>
+    <h1>Tamizio</h1>
+    <p class="subtitle">PII evidence pack for training data</p>
+  </div>
   <p class="status">In development. <a href="#pilot">Pilot requests are open</a>.</p>
 </header>
 
 <main>
 
-<p>We are building a command-line tool for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
+<p>Tamizio is a command-line tool we are building for teams that train or fine-tune models on data that contains personal data (PII). You run it on your own machines before training. It needs no network access. For each dataset version it writes a redacted copy of the data and a one-page evidence pack: what PII it found and what it did with it, how much it probably missed, and what it did not check.</p>
 
 <p>The pack is input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer (DPO) reviews it and decides.</p>
 
@@ -35,8 +38,7 @@
       <tr><th scope="row">Detection</th><td>Free detection engines that run on your machines: open-source software or open-weights models, with no calls to outside services. We will choose them using a public benchmark on Spanish text that compares Presidio, GLiNER-PII and OpenAI Privacy Filter. We plan to publish it in December 2026.</td></tr>
       <tr><th scope="row">Not in the first version</th><td>Special-category data (GDPR Art. 9, for example health or union membership); recall for Catalan and other languages beyond English and Spanish (that text is scanned, but what was missed is not measured); and files such as PDFs or images. The pack lists all of these as not checked.</td></tr>
       <tr><th scope="row">Price</th><td>€3,000 to €6,000 for a pilot, then €8,000 to €15,000 a year to re-run it on each new dataset version. Nothing is paid before the tool has produced a pack on your own data. These ranges are working estimates; question Q5 asks what you would pay.</td></tr>
-      <!-- FOUNDER: fill name, one-line background, and profile link (replace [profile URL] in both the href and the link text) -->
-      <tr><th scope="row">Who is behind it</th><td>[Full name], [one line on background]. <a href="[profile URL]">[profile URL]</a></td></tr>
+      <tr><th scope="row">Who is behind it</th><td>Andreu Paneque, founder, based in Spain. <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></td></tr>
     </tbody>
   </table>
 </section>
@@ -64,11 +66,10 @@
     <li><span class="qlabel">Q6</span><span class="qtext">How often would you re-run it, for example for each new dataset version?</span></li>
     <li><span class="qlabel">Q7</span><span class="qtext">Would you try it on your own data? If yes, which dataset, and roughly how many records?</span></li>
   </ol>
-  <!-- Before publishing: create the form in a Google Workspace account with the Cloud Data Processing Addendum accepted; turn off "require sign-in"; add a required checkbox "I have read the privacy notice at [page URL]#privacy and I consent to this use of my data." -->
-  <!-- GOOGLE_FORM_URL: replace with the Google Form link -->
-  <a class="button" href="GOOGLE_FORM_URL">Request a pilot</a>
-  <p class="note">The form is a Google Form. If you prefer not to use it, email <a href="mailto:[contact email]">[contact email]</a> with the same answers. The privacy notice below explains what happens to your answers.</p>
-  <p class="note">Not ready for a pilot? Email <a href="mailto:[contact email]">[contact email]</a> and we will send you the Spanish benchmark when it is published.</p>
+  <!-- TALLY_FORM_URL: the live Tally form link -->
+  <a class="button" href="TALLY_FORM_URL">Request a pilot</a>
+  <p class="note">The form is hosted by Tally, a Belgian form service that stores answers in the EU. If you prefer not to use it, email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> with the same answers. The privacy notice below explains what happens to your answers.</p>
+  <p class="note">Not ready for a pilot? Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a> and we will send you the Spanish benchmark when it is published.</p>
 </section>
 
 <section id="privacy" aria-labelledby="h-privacy">
@@ -77,19 +78,18 @@
   <table class="kv">
     <caption class="visually-hidden">Privacy notice for pilot requests</caption>
     <tbody>
-      <tr><th scope="row">Controller</th><td>[Full name], an individual founder based in Spain. Contact: <a href="mailto:[contact email]">[contact email]</a>.</td></tr>
+      <tr><th scope="row">Controller</th><td>Andreu Paneque, founder of Tamizio, based in Spain. Tamizio is not yet a registered company. Contact: <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</td></tr>
       <tr><th scope="row">Data collected</th><td>Your name, work email, company, role, and your answers to the questions above, sent by form or by email. If you only ask for the benchmark: your email address.</td></tr>
       <tr><th scope="row">Required?</th><td>Sending a request is voluntary. Without your name and work email we cannot reply to you about a pilot.</td></tr>
       <tr><th scope="row">Purpose</th><td>To reply to you about a pilot, to send you the benchmark if you ask for it, and to research demand for the tool.</td></tr>
       <tr><th scope="row">Legal basis</th><td>Your consent (GDPR Art. 6(1)(a)). You can withdraw it at any time by email. This does not affect use of your data before you withdraw.</td></tr>
       <tr><th scope="row">Retention</th><td>Until the end of the research phase, at most 12 months after you contact us. Then your data is deleted.</td></tr>
-      <!-- FOUNDER: name your email provider here and its transfer basis in the Transfers row -->
-      <tr><th scope="row">Processor</th><td>Google, which provides the form service (Google Forms), and [email provider] for email.</td></tr>
-      <tr><th scope="row">Transfers</th><td>Google and [email provider] may process the data outside the EU, including in the United States. Google does this under the EU-US Data Privacy Framework and its standard contractual clauses.</td></tr>
-      <tr><th scope="row">Your rights</th><td>You can ask to access, correct or delete your data, to restrict its use, or to get a copy in a common electronic format. You can also withdraw consent. Email <a href="mailto:[contact email]">[contact email]</a>.</td></tr>
+      <tr><th scope="row">Processors</th><td>Tally BV (Belgium), which hosts the form and stores the answers in the EU. Zoho, which provides the hello@tamizio.eu mailbox from its EU data centre.</td></tr>
+      <tr><th scope="row">Transfers</th><td>Tally and Zoho store the data in the EU. Some of their service providers or support teams are outside the EU, for example in the United States. Those transfers rely on the EU standard contractual clauses.</td></tr>
+      <tr><th scope="row">Your rights</th><td>You can ask to access, correct or delete your data, to restrict its use, or to get a copy in a common electronic format. You can also withdraw consent. Email <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</td></tr>
       <tr><th scope="row">Automated decisions</th><td>None. No profiling.</td></tr>
       <tr><th scope="row">Complaints</th><td>You can complain to the Spanish data protection authority (AEPD) at <a href="https://www.aepd.es/">aepd.es</a>.</td></tr>
-      <tr><th scope="row">This page</th><td>No cookies, no analytics, no trackers, no external fonts.</td></tr>
+      <tr><th scope="row">This page</th><td>No cookies, analytics, trackers or external fonts. The page is hosted on GitHub Pages (GitHub, United States), which may log visitor IP addresses for security.</td></tr>
     </tbody>
   </table>
 </section>
@@ -97,7 +97,7 @@
 </main>
 
 <footer class="page-footer">
-  <p>[Full name], Spain. <a href="mailto:[contact email]">[contact email]</a></p>
+  <p>Tamizio. Andreu Paneque, Spain. <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></p>
   <p>Page updated November 2026.</p>
 </footer>
 
