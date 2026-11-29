@@ -1,5 +1,5 @@
 /* Tamizio v3 scroll scenes. Plain JS + Motion (window.Motion = {animate, scroll, inView, stagger}).
-   Reads scroll position only in one rAF per scroll; layout offsets are cached on resize. */
+   One rAF per scroll reads scrollY only; every layout offset is cached in measure() (resize / fonts / RO). */
 (function () {
   "use strict";
   var doc = document.documentElement;
@@ -9,10 +9,17 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
-  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var scenes = function () { return doc.classList.contains("scenes"); };
+  var paused = function () { return doc.classList.contains("paused"); };
+  var setVar = function (el, k, v) { if (el._v === undefined) el._v = {}; if (el._v[k] !== v) { el._v[k] = v; el.style.setProperty(k, v); } };
+  var unVar = function (el, k) { if (el._v && el._v[k] !== undefined) { delete el._v[k]; el.style.removeProperty(k); } };
 
+  /* stored motion preference: applied before canvas.js listeners need it (script runs at end of body) */
+  var STORE = "tamizio-motion";
+  try { if (localStorage.getItem(STORE) === "paused") doc.classList.add("paused"); } catch (e) {}
+
+  /* inView once (cb return ignored) */
   function onView(el, cb, opts) {
     opts = opts || {};
     if (M.inView) return M.inView(el, function () { cb(el); }, { margin: opts.margin, amount: opts.amount || 0.2 });
@@ -22,12 +29,22 @@
     }, { rootMargin: opts.margin || "0px", threshold: opts.amount || 0.2 });
     io.observe(el);
   }
+  /* inView with enter + leave, keeps watching */
+  function watch(el, enter, leave, opts) {
+    opts = opts || {};
+    if (M.inView) return M.inView(el, function () { enter(el); return function () { leave(el); }; }, { margin: opts.margin, amount: opts.amount || 0 });
+    if (!("IntersectionObserver" in window)) { enter(el); return; }
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) enter(el); else leave(el); });
+    }, { rootMargin: opts.margin || "0px", threshold: opts.amount || 0 }).observe(el);
+  }
 
   /* ---------------------------------------------------------------- state */
   var nav = $("[data-nav]");
   var grounds = $$("main [data-ground], footer[data-ground]");
   var meshes = $$(".mesh");
-  var off = { grounds: [] };
+  var meshOn = [];
+  var off = { grounds: [], cards: [] };
   var vh = innerHeight;
 
   function absTop(el) { var t = 0; while (el) { t += el.offsetTop; el = el.offsetParent; } return t; }
@@ -40,48 +57,96 @@
   var toks = ticket ? $$("[data-tok]", ticket) : [];
   var meter = {}; $$("[data-meter]").forEach(function (el) { meter[el.getAttribute("data-meter")] = el; });
   var meterBar = $("[data-meter-bar]");
-  var tokInfo = [], tLines = 1, tLh = 1, catchPlayed = false;
+  var tokInfo = [], tLines = 1, tLh = 1, tTop = 0, catchPlayed = false, lastS = -1;
+  var tickAnim = null;
 
   function measureTicket() {
     if (!tp) return;
     tLh = parseFloat(getComputedStyle(tp).lineHeight) || 40;
     tLines = Math.max(1, Math.round(tp.offsetHeight / tLh));
+    tTop = tp.offsetTop;
     var w = tp.offsetWidth || 1;
     tokInfo = toks.map(function (t) {
       var line = Math.floor((t.offsetTop + t.offsetHeight / 2) / tLh);
       var xf = (t.offsetLeft + t.offsetWidth / 2) / w;
-      return { el: t, at: line + 0.3 + 0.4 * xf, kind: t.classList.contains("tok--ps") ? "ps" : t.classList.contains("tok--keep") ? "keep" : "rm" };
+      return { el: t, at: line + 0.3 + 0.4 * xf, st: -1, kind: t.classList.contains("tok--ps") ? "ps" : t.classList.contains("tok--keep") ? "keep" : "rm" };
     });
+    lastS = -1;
   }
 
+  function setText(el, v) { if (el && el._t !== v) { el._t = v; el.textContent = v; } }
+
   function setTicket(s, showScan) {
-    /* s: 0..1 progress of the sieve through the ticket */
+    /* s: 0..1 progress of the sieve through the ticket. Writes only what changed. */
+    if (!ticket) return;
+    var key = s.toFixed(4) + (showScan ? "s" : "");
+    if (key === lastS) return; lastS = key;
     var pos = s * (tLines + 0.2), c = { rm: 0, ps: 0, keep: 0 };
-    tokInfo.forEach(function (ti) {
-      var on = pos >= ti.at;
-      ti.el.classList.toggle("is-on", on);
-      ti.el.classList.toggle("is-hit", !on && pos >= ti.at - 0.45);
-      if (on) c[ti.kind]++;
-    });
-    if (scan) scan.style.top = (tp.offsetTop + Math.min(pos, tLines) * tLh) + "px";
-    ticket.classList.toggle("is-scanning", !!showScan && s > 0 && s < 1);
-    if (meter.found) meter.found.textContent = c.rm + c.ps + c.keep;
-    if (meter.rm) meter.rm.textContent = c.rm;
-    if (meter.ps) meter.ps.textContent = c.ps;
-    if (meter.keep) meter.keep.textContent = c.keep;
-    if (meter.records) meter.records.textContent = fmt(120000 * s);
-    if (meterBar) meterBar.style.setProperty("--p", s.toFixed(4));
+    for (var i = 0; i < tokInfo.length; i++) {
+      var ti = tokInfo[i], st = pos >= ti.at ? 2 : pos >= ti.at - 0.45 ? 1 : 0;
+      if (st !== ti.st) {
+        /* hit (vermilion flash) always lands before on */
+        ti.el.classList.toggle("is-hit", st >= 1);
+        ti.el.classList.toggle("is-on", st === 2);
+        ti.st = st;
+      }
+      if (st === 2) c[ti.kind]++;
+    }
+    if (scan) setVar(scan, "transform", "translateY(" + (tTop + Math.min(pos, tLines) * tLh).toFixed(1) + "px)"); /* transform, not top: no layout shift */
+    var sc = !!showScan && s > 0 && s < 1;
+    if (ticket._sc !== sc) { ticket._sc = sc; ticket.classList.toggle("is-scanning", sc); }
+    setText(meter.found, String(c.rm + c.ps + c.keep));
+    setText(meter.rm, String(c.rm));
+    setText(meter.ps, String(c.ps));
+    setText(meter.keep, String(c.keep));
+    if (meterBar) setVar(meterBar, "--p", s.toFixed(4));
   }
 
   function playTicket() {
     if (catchPlayed) return; catchPlayed = true;
-    if (M.animate) M.animate(0, 1, { duration: 4.2, ease: "linear", onUpdate: function (v) { if (!scenes()) setTicket(v, true); } });
+    if (M.animate && !paused() && !reduce) tickAnim = M.animate(0, 1, { duration: 3.6, ease: "linear", onUpdate: function (v) { if (!scenes()) setTicket(v, true); }, onComplete: function () { tickAnim = null; if (!scenes()) setTicket(1, false); } });
     else setTicket(1, false);
   }
 
   /* ---------------------------------------------------------------- local */
   var stretch = $("[data-stretch]");
   var diagram = $("[data-diagram]");
+  var packet = diagram && $("[data-packet]", diagram);
+
+  /* packet loop: dataset -> tamizio -> pack (1.4s), on toward the internet, hits the X, springs back, rests */
+  var PK = { x0: 92, x1: 362, hit: 465, t1: 1.4, t2: 0.34, t3: 0.9, t4: 0.6 };
+  PK.T = PK.t1 + PK.t2 + PK.t3 + PK.t4;
+  var pk = { t: 0, raf: 0, last: 0, inView: false, cx: -1 };
+  function inOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function spring(t) { /* 0..1 settle, damping ratio .7 (bounce .3) */
+    var z = 0.7, w = 11, wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+  }
+  function packetX(t) {
+    if (t < PK.t1) return PK.x0 + (PK.x1 - PK.x0) * inOut(t / PK.t1);
+    t -= PK.t1;
+    if (t < PK.t2) { var q = t / PK.t2; return PK.x1 + (PK.hit - PK.x1) * q * q; }
+    t -= PK.t2;
+    if (t < PK.t3) return PK.hit + (PK.x1 - PK.hit) * spring(t);
+    return PK.x1;
+  }
+  function pkFrame(now) {
+    pk.raf = 0;
+    var dt = pk.last ? Math.min(0.05, (now - pk.last) / 1000) : 0;
+    pk.last = now;
+    pk.t = (pk.t + dt) % PK.T;
+    var x = packetX(pk.t).toFixed(1);
+    if (x !== pk.cx) { pk.cx = x; packet.setAttribute("cx", x); }
+    pk.raf = requestAnimationFrame(pkFrame);
+  }
+  function pkSync() {
+    if (!packet) return;
+    var run = pk.inView && !paused() && !reduce && !document.hidden;
+    if (run && !pk.raf) { pk.last = 0; pk.raf = requestAnimationFrame(pkFrame); }
+    else if (!run && pk.raf) { cancelAnimationFrame(pk.raf); pk.raf = 0; }
+    /* is-live while looping, or held still mid-path when paused in view after it has moved */
+    diagram.classList.toggle("is-live", !reduce && (run || (pk.inView && paused() && pk.t > 0)));
+  }
 
   /* ---------------------------------------------------------------- deck */
   var cards = $$("[data-card]");
@@ -90,13 +155,16 @@
   var FOCUS = [{ x: .50, y: .250, z: 1.12, box: [.06, .205, .87, .115] }, { x: .50, y: .440, z: 1.08, box: [.06, .325, .87, .230] },
     { x: .27, y: .705, z: 1.65, box: [.06, .625, .43, .165] }, { x: .72, y: .700, z: 1.65, box: [.51, .625, .43, .150] }];
   var paper = $("[data-paper]"), inner = $("[data-paper-inner]"), pbox = $("[data-paper-box]");
+  var walk = $(".walk");
   var chapters = $$(".chapter[data-chapter]");
   var activeCh = -1;
 
   function setChapter(i) {
-    if (!paper || i === activeCh) return;
+    if (i === activeCh) return;
     activeCh = i;
-    chapters.forEach(function (c, k) { c.classList.toggle("is-active", k === i); });
+    chapters.forEach(function (c, k) { c.classList.toggle("is-active", k === i); c.classList.toggle("is-done", i >= 0 && k < i); });
+    if (walk) { if (i >= 0) walk.setAttribute("data-active", String(i)); else walk.removeAttribute("data-active"); }
+    if (!paper || !inner || !pbox) return;
     if (i < 0 || !scenes()) {
       inner.style.setProperty("--tx", "0%"); inner.style.setProperty("--ty", "0%"); inner.style.setProperty("--z", "1");
       paper.classList.remove("is-focus"); return;
@@ -118,6 +186,17 @@
     if (catchSec) { off.catchTop = absTop(catchSec); off.catchH = catchSec.offsetHeight; }
     if (stretch) off.stretchTop = absTop(stretch);
     if (diagram) { off.diagTop = absTop(diagram); off.diagH = diagram.offsetHeight; }
+    /* deck: natural (unstuck) tops, built from the deck top + heights + margins, since sticky skews offsetTop */
+    off.cards = [];
+    if (cards.length && scenes()) {
+      var deck = cards[0].parentElement, top = absTop(deck);
+      cards.forEach(function (c) {
+        var cs = getComputedStyle(c);
+        top += parseFloat(cs.marginTop) || 0;
+        off.cards.push({ top: top, stick: parseFloat(cs.top) || 88 });
+        top += c.offsetHeight + (parseFloat(cs.marginBottom) || 0);
+      });
+    }
     measureTicket();
   }
 
@@ -133,59 +212,100 @@
       var probe = y + 32, g = "blue";
       for (var i = 0; i < off.grounds.length; i++) if (probe >= off.grounds[i][0] && probe < off.grounds[i][1]) { g = off.grounds[i][2]; break; }
       if (nav.getAttribute("data-on") !== g) nav.setAttribute("data-on", g);
-      nav.classList.toggle("is-top", y < 8);
-      nav.style.setProperty("--p", clamp(y / Math.max(1, off.docH - vh), 0, 1).toFixed(4));
+      var top = y < 8;
+      if (nav._top !== top) { nav._top = top; nav.classList.toggle("is-top", top); }
+      setVar(nav, "--p", clamp(y / Math.max(1, off.docH - vh), 0, 1).toFixed(4));
     }
     if (reduce) return;
 
-    /* mesh drift: the sieve strips slide sideways with scroll */
-    var mx = ((y * 0.12) % 12).toFixed(2) + "px";
-    for (var m = 0; m < meshes.length; m++) meshes[m].style.setProperty("--mx", mx);
-
-    /* 01 catch: scrubbed redaction (desktop pin) */
-    if (catchSec && scenes()) {
-      var p = clamp((y - off.catchTop) / Math.max(1, off.catchH - vh), 0, 1);
-      setTicket(clamp((p - 0.06) / 0.84, 0, 1), true);
+    /* mesh drift: only strips currently in view */
+    if (meshOn.length) {
+      var mx = ((y * 0.12) % 12).toFixed(2) + "px";
+      for (var m = 0; m < meshOn.length; m++) setVar(meshOn[m], "--mx", mx);
     }
 
-    /* 02 local: headline width + diagram draw */
+    /* 01 catch: scrubbed redaction (desktop pin), only inside the pin range; all tokens on by p ~ .72 */
+    if (catchSec && scenes() && off.catchH) {
+      var span = Math.max(1, off.catchH - vh), p = (y - off.catchTop) / span;
+      if (p > -0.05 && p < 1.05) setTicket(clamp((clamp(p, 0, 1) - 0.04) / 0.68, 0, 1), true);
+      else setTicket(p <= -0.05 ? 0 : 1, false);
+    }
+
+    /* 02 local: headline width (desktop scenes only: no layout shift on mobile) + diagram draw */
     if (stretch) {
-      var ps = clamp((y + vh * 0.95 - off.stretchTop) / (vh * 0.7), 0, 1), e = ps * ps * (3 - 2 * ps);
-      stretch.style.setProperty("--w", (62 + 63 * e).toFixed(1) + "%");
-      stretch.style.setProperty("--o", ((1 - e) * 14).toFixed(2) + "vw");
+      if (scenes()) {
+        var ps = clamp((y + vh * 0.95 - off.stretchTop) / (vh * 0.7), 0, 1), e = ps * ps * (3 - 2 * ps);
+        setVar(stretch, "--w", (62 + 63 * e).toFixed(1) + "%");
+        setVar(stretch, "--o", ((1 - e) * 14).toFixed(2) + "vw");
+      } else { unVar(stretch, "--w"); unVar(stretch, "--o"); }
     }
     if (diagram) {
       var pd = clamp((y + vh * 0.9 - off.diagTop) / (off.diagH + vh * 0.25), 0, 1);
-      diagram.style.setProperty("--d", (1 - clamp(pd / 0.8, 0, 1)).toFixed(4));
-      var bo = clamp((pd - 0.78) / 0.18, 0, 1);
-      diagram.style.setProperty("--bo", bo.toFixed(3));
-      diagram.style.setProperty("--bs", (0.3 + 0.7 * ease(bo)).toFixed(3));
+      setVar(diagram, "--d", (1 - clamp(pd / 0.8, 0, 1)).toFixed(4));
+      /* the X pops from .85 with a small overshoot once the out-line reaches it */
+      var b = clamp((pd - 0.74) / 0.2, 0, 1), c1 = 1.70158, back = 1 + (c1 + 1) * Math.pow(b - 1, 3) + c1 * Math.pow(b - 1, 2);
+      setVar(diagram, "--bs", (0.85 + 0.15 * back).toFixed(3));
     }
 
-    /* 03 deck: earlier cards shrink and dim as the next one covers them */
-    if (cards.length && scenes()) {
-      var tops = cards.map(function (c) { return c.getBoundingClientRect().top; });
-      var navH = 64;
-      cards.forEach(function (c, k) {
+    /* 03 deck: earlier cards shrink as the next one covers them (scale only) */
+    if (off.cards.length && scenes()) {
+      for (var k = 0; k < cards.length; k++) {
         var depth = 0;
         for (var j = k + 1; j < cards.length; j++) {
-          var stick = navH + 24 + j * 22;
-          depth += clamp(1 - (tops[j] - stick) / Math.max(1, vh - stick), 0, 1);
+          var st = off.cards[j].stick, tj = off.cards[j].top - y;
+          depth += clamp(1 - (tj - st) / Math.max(1, vh - st), 0, 1);
         }
-        c.style.setProperty("--s", (1 - depth * 0.05).toFixed(4));
-        c.style.setProperty("--dim", (depth * 0.16).toFixed(3));
-      });
+        setVar(cards[k], "--s", (1 - depth * 0.05).toFixed(4));
+      }
     } else if (cards.length) {
-      cards.forEach(function (c) { c.style.removeProperty("--s"); c.style.removeProperty("--dim"); });
+      cards.forEach(function (c) { unVar(c, "--s"); });
     }
+  }
+
+  /* ---------------------------------------------------------------- motion toggle */
+  var toggles = $$("[data-motion-toggle]");
+  function applyPaused(p, announce) {
+    doc.classList.toggle("paused", p);
+    toggles.forEach(function (b) {
+      b.setAttribute("aria-pressed", p ? "true" : "false");
+      var l = $(".vh", b); if (l) l.textContent = p ? "Play motion" : "Pause motion";
+      b.setAttribute("title", p ? "Play motion" : "Pause motion");
+    });
+    if (p && tickAnim) { tickAnim.stop && tickAnim.stop(); tickAnim = null; if (!scenes()) setTicket(1, false); }
+    pkSync();
+    if (announce) document.dispatchEvent(new CustomEvent("tamizio:motion", { detail: { paused: p } }));
   }
 
   /* ---------------------------------------------------------------- init */
   function init() {
+    doc.classList.add("anim");
     measure();
 
+    toggles.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = !paused();
+        try { if (p) localStorage.setItem(STORE, "paused"); else localStorage.removeItem(STORE); } catch (e) {}
+        applyPaused(p, true);
+      });
+    });
+    applyPaused(paused(), paused());
+
+    var reveals = $$("[data-reveal]");
+    var plays = $$(".card[data-card]");
+    var stamp = $("[data-stamp]");
+    var big = $(".request__big");
+
+    /* chapters re-fire on every entry into the middle band (callback returns its cleanup) */
+    chapters.forEach(function (c, i) { watch(c, function () { setChapter(i); }, function () {}, { margin: "-48% 0px -48% 0px", amount: 0 }); });
+
     if (reduce) {
+      /* final states at once; no pins, scrubs or loops */
       setTicket(1, false);
+      reveals.forEach(function (el) { el.classList.add("is-in"); });
+      plays.forEach(function (el) { el.classList.add("is-play"); });
+      meshes.forEach(function (el) { el.classList.add("is-in"); });
+      if (stamp) stamp.classList.add("is-in");
+      if (big) big.classList.add("is-in");
       frame();
       window.addEventListener("scroll", request, { passive: true });
       window.addEventListener("resize", function () { measure(); request(); });
@@ -195,37 +315,64 @@
     setTicket(0, false);
 
     /* below the pin breakpoint, the ticket plays once when it comes into view */
-    if (ticket) onView(ticket, function () { if (!scenes()) playTicket(); }, { amount: 0.45 });
+    if (ticket) watch(ticket, function () { if (!scenes()) playTicket(); }, function () {}, { amount: 0.45 });
 
-    /* reveals, staggered among siblings */
-    $$("[data-reveal]").forEach(function (el) {
-      var sib = $$("[data-reveal]", el.parentElement).filter(function (s) { return s.parentElement === el.parentElement; });
-      el.style.setProperty("--rd", (sib.indexOf(el) * 0.09).toFixed(2) + "s");
+    /* reveals by role: head 0s/32px, body .08s/16px, aux .13s/0 (fade only); sibling stagger, capped at .4s */
+    var ROLE = { head: [0, 32], body: [0.08, 16], aux: [0.13, 0] };
+    reveals.forEach(function (el) {
+      var role = el.getAttribute("data-reveal") || (el.classList.contains("fig") ? "aux" : "body");
+      var r = ROLE[role] || ROLE.body;
+      var sib = $$("[data-reveal]", el.parentElement).filter(function (s) { return s.parentElement === el.parentElement && (s.getAttribute("data-reveal") || "") === (el.getAttribute("data-reveal") || ""); });
+      el.style.setProperty("--rd", Math.min(0.4, r[0] + Math.max(0, sib.indexOf(el)) * 0.08).toFixed(2) + "s");
+      el.style.setProperty("--ry", r[1] + "px");
       onView(el, function () { el.classList.add("is-in"); }, { amount: 0.15 });
     });
 
-    /* figures count up */
+    /* figures: the DOM already holds the final value; an aria-hidden copy counts up (<=0.9s) at 50% visible */
     $$("[data-count]").forEach(function (el) {
+      var num = $("[data-count-num]", el);
+      if (!num || !M.animate) return;
       var to = parseFloat(el.getAttribute("data-to")), dec = +(el.getAttribute("data-dec") || 0), suf = el.getAttribute("data-suffix") || "";
-      var show = function (v) { el.textContent = (dec ? v.toFixed(dec) : fmt(v)) + suf; };
-      if (!M.animate) return;
-      show(0);
-      onView(el, function () { M.animate(0, to, { duration: 1.6, ease: [0.2, 0.8, 0.2, 1], onUpdate: show, onComplete: function () { show(to); } }); }, { amount: 0.5 });
+      if (isNaN(to)) return;
+      var final = num.textContent;
+      var show = function (v) { num.textContent = (dec ? v.toFixed(dec) : fmt(v)) + suf; };
+      onView(el, function () {
+        /* count only when the reader scrolled it into view: never for an above-the-fold figure,
+           a resize or a full-page capture; whatever happens, the final value is back within 1s */
+        if (paused() || scrollY < 1) return;
+        var done = false, end = function () { if (!done) { done = true; num.textContent = final; } };
+        M.animate(0, to, { duration: 0.9, ease: [0.16, 1, 0.3, 1], onUpdate: function (v) { if (!done) show(v); }, onComplete: end });
+        setTimeout(end, 1000);
+      }, { amount: 0.5 });
     });
 
-    /* pack walkthrough: chapter in the middle band of the viewport sets the focus */
-    chapters.forEach(function (c, i) {
-      if (M.inView) M.inView(c, function () { setChapter(i); }, { margin: "-48% 0px -48% 0px", amount: 0 });
+    /* deck cards play their inner sequence once, at 60% visible (or as much as fits the viewport) */
+    plays.forEach(function (c) {
+      var amt = Math.min(0.6, (innerHeight * 0.85) / Math.max(1, c.offsetHeight));
+      onView(c, function () { c.classList.add("is-play"); }, { amount: amt });
     });
 
-    /* stamp */
-    var stamp = $("[data-stamp]");
+    /* diagram packet: loops only while in view and not paused */
+    if (diagram && packet) watch(diagram, function () { pk.inView = true; pkSync(); }, function () { pk.inView = false; pkSync(); }, { amount: 0.25 });
+    document.addEventListener("visibilitychange", pkSync);
+
+    /* mesh strips: drift only while in view, ripple once */
+    meshes.forEach(function (el) {
+      watch(el, function () {
+        el.classList.add("is-in");
+        if (meshOn.indexOf(el) < 0) meshOn.push(el);
+        request();
+      }, function () { var k = meshOn.indexOf(el); if (k >= 0) meshOn.splice(k, 1); }, { amount: 0 });
+    });
+
+    /* stamp + finale */
     if (stamp) onView(stamp, function () { stamp.classList.add("is-in"); }, { amount: 0.6 });
+    if (big) onView(big, function () { big.classList.add("is-in"); }, { amount: 0.5 });
 
     /* scenes breakpoint */
     var onMq = function () {
       doc.classList.toggle("scenes", mq.matches);
-      activeCh = -2; setChapter(-1);
+      var cur = activeCh; activeCh = -2; setChapter(cur);
       measure();
       if (!mq.matches) setTicket(catchPlayed ? 1 : 0, false);
       request();
@@ -233,10 +380,15 @@
     if (mq.addEventListener) mq.addEventListener("change", onMq); else if (mq.addListener) mq.addListener(onMq);
 
     window.addEventListener("scroll", request, { passive: true });
-    var rT = 0;
-    window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(function () { measure(); request(); }, 100); });
-    if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); request(); }).observe(document.body);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); request(); });
+    var rT = 0, lastH = 0, lastW = 0;
+    var remeasure = function () { measure(); request(); };
+    window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(remeasure, 100); });
+    if ("ResizeObserver" in window) new ResizeObserver(function (es) {
+      var r = es[0].contentRect;
+      if (Math.abs(r.height - lastH) < 1 && Math.abs(r.width - lastW) < 1) return;
+      lastH = r.height; lastW = r.width; clearTimeout(rT); rT = setTimeout(remeasure, 60);
+    }).observe(document.body);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
     request();
   }
 
