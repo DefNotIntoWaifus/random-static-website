@@ -3,387 +3,357 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tamizio: catch the personal data before your model learns it</title>
+<title>Tamizio: sift the personal data out before you train</title>
 <meta name="description" content="Tamizio is a command-line tool you run on your own machines before training on personal data. It removes PII, measures what it missed and writes a one-page evidence pack for your DPIA. Pilots from January 2027.">
-<meta name="theme-color" content="#0b0b14">
+<meta name="theme-color" content="#1e2bff">
 <link rel="canonical" href="https://tamizio.eu/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tamizio.eu/">
-<meta property="og:title" content="Tamizio: catch the personal data before your model learns it">
+<meta property="og:title" content="Tamizio: sift the personal data out before you train">
 <meta property="og:description" content="Runs on your own machines. Removes PII, measures what it missed, writes a one-page evidence pack for your DPIA.">
 <meta property="og:image" content="https://tamizio.eu/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 <script>
   if (location.hash === "#privacy") location.replace("privacy.html");
   (function (d) {
+    d.classList.add("js");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { d.classList.add("reduce"); return; }
-    d.classList.add("js-enter");
-    setTimeout(function () { d.classList.remove("js-enter"); }, 2500);
+    if (matchMedia("(min-width: 1024px)").matches) d.classList.add("scenes");
   })(document.documentElement);
 </script>
 </head>
 <body>
 
-<header class="nav on-dark" data-nav>
-  <div class="wrap">
-    <a class="skip-link" href="#top">Skip to content</a>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" data-nav data-on="blue">
+  <div class="nav__in">
     <a class="brand" href="./" aria-label="Tamizio, home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="10.5" cy="10.5" r="1.9"/><circle cx="16" cy="10.5" r="1.9"/><circle cx="21.5" cy="10.5" r="1.9"/><circle cx="10.5" cy="16" r="1.9"/><circle cx="21.5" cy="16" r="1.9"/><circle cx="10.5" cy="21.5" r="1.9"/><circle cx="16" cy="21.5" r="1.9"/><circle cx="21.5" cy="21.5" r="1.9"/></g><rect x="13" y="13" width="6" height="6" rx="1.6" fill="#ff5b3a"/></svg>
-      Tamizio
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="2.2"/><g fill="currentColor"><circle cx="10.5" cy="10.5" r="1.9"/><circle cx="16" cy="10.5" r="1.9"/><circle cx="21.5" cy="10.5" r="1.9"/><circle cx="10.5" cy="16" r="1.9"/><circle cx="21.5" cy="16" r="1.9"/><circle cx="10.5" cy="21.5" r="1.9"/><circle cx="16" cy="21.5" r="1.9"/><circle cx="21.5" cy="21.5" r="1.9"/></g><rect x="13" y="13" width="6" height="6" rx="1" fill="#ff4a1c"/></svg>
+      <span>Tamizio</span>
     </a>
     <nav class="nav__links" aria-label="Main">
-      <a href="#sieve">How it works</a>
+      <a href="#catch">How it works</a>
       <a href="#pack">Evidence pack</a>
       <a href="#pilot">Pilot</a>
-      <a class="btn btn--lime" href="https://tally.so/r/8NxWBP">Request a pilot</a>
     </nav>
+    <a class="btn btn--sm btn--solid" href="https://tally.so/r/8NxWBP">Request a pilot</a>
   </div>
+  <div class="nav__progress" aria-hidden="true"><i></i></div>
 </header>
 
-<main id="top">
+<main id="main">
 
-<!-- HERO -->
-<section class="hero on-dark" aria-labelledby="hero-h">
-  <div class="hero__bg" aria-hidden="true"><canvas data-shader></canvas></div>
-  <div class="wrap">
-    <div class="hero__text">
-      <p class="pill" data-enter-item><span class="dot" aria-hidden="true"></span>In development. First pilots from January 2027.</p>
-      <h1 class="display" id="hero-h">Catch the personal data before your model <span class="accent">learns&nbsp;it.</span></h1>
-      <p class="lead" data-enter-item>Tamizio is a command-line tool you run on your own machines before training or fine-tuning. It removes PII from a dataset, measures how much it missed, and writes a one-page evidence pack for your DPIA.</p>
-      <div class="btn-row" data-enter-item>
-        <a class="btn btn--lime" href="https://tally.so/r/8NxWBP">Request a pilot <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="btn btn--ghost" href="#pack">See the evidence pack</a>
-      </div>
-      <p class="hero__facts" data-enter-item><span>Runs offline</span><span>Keys stay with you</span><span>Misses measured</span></p>
+<!-- HERO ============================================================ -->
+<section class="hero" id="hero" data-ground="blue" aria-labelledby="hero-h">
+  <canvas class="hero__canvas" data-hero-canvas aria-hidden="true"></canvas>
+  <div class="wrap hero__grid">
+    <div class="hero__top">
+      <p class="tag-line"><span class="tag-line__dot" aria-hidden="true"></span>In development. First pilots from January 2027.</p>
+      <h1 class="hero__h" id="hero-h"><span class="hero__l1">Sift the <span class="redact"><span>PII</span></span> out</span> <span class="hero__l2">before you train.</span></h1>
     </div>
-
-    <div class="hero__visual" data-enter-media>
-      <div class="term" role="img" aria-label="A terminal running tamizio scan on a fictional helpdesk dataset of 120,000 records, offline. It finds 107,056 PII items, estimates 4.8 to 9.3 percent missed, and writes a redacted copy and an evidence pack.">
-        <div class="term__bar">
-          <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="term__title">your-server: ~/datasets</span>
-          <button class="term__replay" type="button" data-replay hidden>Replay</button>
+    <div class="hero__sieve" data-hero-sieve aria-hidden="true"></div>
+    <div class="hero__bottom">
+      <p class="hero__lead">Tamizio is a command-line tool you run on your own machines before training or fine-tuning. It removes PII from a dataset, measures how much it missed, and writes a one-page evidence pack for your DPIA.</p>
+      <div class="hero__actions">
+        <div class="btn-row">
+          <a class="btn btn--solid" href="https://tally.so/r/8NxWBP">Request a pilot <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+          <a class="btn" href="#pack">See the evidence pack</a>
         </div>
-        <div class="term__body" data-term aria-hidden="true">
-          <div class="term__line"><span class="prompt">$ </span><span class="c-cmd" data-type>tamizio scan ./tickets --labels labels.jsonl</span></div>
-          <div class="term__line c-mut"># sample run on fictional data</div>
-          <div class="term__line"><span class="c-mut">network   </span>off, no outbound connections</div>
-          <div class="term__line"><span class="c-mut">input     </span>120,000 records, v2026-11-03</div>
-          <div class="term__line"><span class="c-mut">scanning  </span><span class="bar" data-bar></span> <span class="c-ok" data-done>done</span></div>
-          <div class="term__line"> </div>
-          <div class="term__table">
-            <span class="c-mut">PII type</span><span class="c-mut">found</span><span class="c-mut">missed</span>
-            <span>Person names</span><span>48,310</span><span>7%</span>
-            <span>Email addresses</span><span>21,904</span><span>0%</span>
-            <span>Phone numbers</span><span>15,672</span><span>7%</span>
-            <span>Customer IDs</span><span>9,870</span><span>9%</span>
-            <span>Postal addresses</span><span>6,935</span><span class="c-warn">21%</span>
-            <span>DNI / NIE</span><span>3,118</span><span>0%</span>
-            <span>IBAN</span><span>1,247</span><span>0%</span>
-            <span class="c-cmd">Total</span><span class="c-cmd">107,056</span><span class="c-acc">4.8-9.3%</span>
-          </div>
-          <div class="term__line"> </div>
-          <div class="term__line"><span class="c-ok">✓</span> redacted copy  <span class="c-mut">./pack/tickets.parquet</span></div>
-          <div class="term__line"><span class="c-ok">✓</span> evidence pack  <span class="c-mut">./pack/evidence-pack.pdf</span></div>
-          <div class="term__line"><span class="prompt">$ </span><span class="caret"></span></div>
-        </div>
+        <ul class="chips" aria-label="Key facts">
+          <li>Runs locally</li>
+          <li>EN / ES</li>
+          <li>Pilots Jan 2027</li>
+        </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- BAND -->
-<div class="band" aria-hidden="true">
-  <div class="band__track" data-marquee>
-    <div class="band__group">
-      <span class="band__item">Person names <i>[NAME]</i></span>
-      <span class="band__item">Email addresses <i>[EMAIL]</i></span>
-      <span class="band__item">Phone numbers <i>[PHONE]</i></span>
-      <span class="band__item">DNI / NIE <i>[DNI]</i></span>
-      <span class="band__item">IBAN <i>[IBAN]</i></span>
-      <span class="band__item">Postal addresses <i>[ADDRESS]</i></span>
-      <span class="band__item">Customer IDs <i>h:9f2c41d7</i></span>
-    </div>
-  </div>
-</div>
+<div class="mesh mesh--b2c" aria-hidden="true"></div>
 
-<!-- SIEVE: pinned redaction scene -->
-<section class="sieve" id="sieve" aria-labelledby="sieve-h" data-sieve>
-  <div class="sieve__stick">
-    <div class="wrap">
-      <div class="sieve__copy">
-        <p class="eyebrow">01. The sieve</p>
-        <h2 class="h2" id="sieve-h">Every record goes through the sieve.</h2>
+<!-- 01 CATCH ========================================================= -->
+<section class="catch" id="catch" data-ground="cream" data-catch aria-labelledby="catch-h">
+  <div class="catch__stick">
+    <div class="wrap catch__grid">
+      <div class="catch__copy">
+        <p class="eyebrow"><span>01</span> Catch</p>
+        <h2 class="h2" id="catch-h">Every record goes through the sieve.</h2>
         <p class="lead">Free detection engines that run locally find names, emails, phone numbers, IDs, IBANs and addresses. Each one is removed, pseudonymised with your key, or kept by your allowlist.</p>
-        <div class="counters">
-          <div class="counter counter--coral"><b data-c-found>9</b><span>PII caught</span></div>
-          <div class="counter"><b data-c-records>120,000</b><span>Records</span></div>
-          <div class="counter counter--net"><b>0</b><span>Bytes sent out</span></div>
+        <div class="meters">
+          <div class="meter meter--big"><b data-meter="found">9</b><span>PII caught in this ticket</span></div>
+          <div class="meter"><b data-meter="records">120,000</b><span>Records in the dataset</span><i class="meter__bar" data-meter-bar aria-hidden="true"></i></div>
+          <div class="meter"><b>0</b><span>Bytes sent out</span></div>
         </div>
-        <div class="sieve__progress" aria-hidden="true"><i data-progress></i></div>
+        <ul class="legend" aria-label="Legend">
+          <li><span class="sw sw--rm" aria-hidden="true">[NAME]</span>Removed <b data-meter="rm">7</b></li>
+          <li><span class="sw sw--ps" aria-hidden="true">h:9f2c</span>Pseudonymised <b data-meter="ps">1</b></li>
+          <li><span class="sw sw--keep" aria-hidden="true">kept</span>Kept by your rule <b data-meter="keep">1</b></li>
+        </ul>
       </div>
-
-      <div class="records" data-records>
-        <div class="scanline" data-scanline aria-hidden="true"></div>
-        <article class="record">
-          <p class="record__head"><span>ticket 48213 · es</span><span class="ok">clean</span></p>
-          <p>Hola, soy <span class="pii"><span class="pii__raw">Ana Ruiz</span><span class="pii__tag">[NAME]</span></span>. Mi DNI es <span class="pii"><span class="pii__raw">12345678Z</span><span class="pii__tag">[DNI]</span></span> y el reembolso va a <span class="pii"><span class="pii__raw">ES91 2100 0418 4502 0005 1332</span><span class="pii__tag">[IBAN]</span></span>.</p>
-        </article>
-        <article class="record">
-          <p class="record__head"><span>ticket 48214 · en</span><span class="ok">clean</span></p>
-          <p>Hi, <span class="pii"><span class="pii__raw">Tom Becker</span><span class="pii__tag">[NAME]</span></span> here, copying the <span class="pii pii--keep"><span class="pii__raw">Support team</span><span class="pii__tag">kept</span></span>. Reach me at <span class="pii"><span class="pii__raw">tom.becker@example.com</span><span class="pii__tag">[EMAIL]</span></span> or <span class="pii"><span class="pii__raw">+34 600 123 456</span><span class="pii__tag">[PHONE]</span></span>.</p>
-        </article>
-        <article class="record">
-          <p class="record__head"><span>ticket 48215 · es</span><span class="ok">clean</span></p>
-          <p>El cliente <span class="pii"><span class="pii__raw">CUST-48213</span><span class="pii__tag">h:9f2c41d7</span></span> se ha mudado a <span class="pii"><span class="pii__raw">Calle Mayor 12, Madrid</span><span class="pii__tag">[ADDRESS]</span></span>. Enviar la factura nueva.</p>
-        </article>
-      </div>
+      <figure class="ticket-wrap">
+        <figcaption class="ticket__head"><span>ticket 48213 · en</span><span>helpdesk-tickets v2026-11-03</span></figcaption>
+        <div class="ticket" data-ticket>
+          <div class="ticket__scan" aria-hidden="true"></div>
+          <p>Hi, this is <span class="tok tok--rm" data-tok><span class="tok__raw">Ana Ruiz</span><span class="tok__tag" aria-hidden="true">[NAME]</span></span>, customer <span class="tok tok--ps" data-tok><span class="tok__raw">CUST-48213</span><span class="tok__tag" aria-hidden="true">h:9f2c41d7</span></span>. My DNI is <span class="tok tok--rm" data-tok><span class="tok__raw">12345678Z</span><span class="tok__tag" aria-hidden="true">[DNI]</span></span>. Please refund to <span class="tok tok--rm" data-tok><span class="tok__raw">ES91 2100 0418 4502 0005 1332</span><span class="tok__tag" aria-hidden="true">[IBAN]</span></span> or call me on <span class="tok tok--rm" data-tok><span class="tok__raw">+34 600 123 456</span><span class="tok__tag" aria-hidden="true">[PHONE]</span></span>. I’ll be at <span class="tok tok--rm" data-tok><span class="tok__raw">Calle Mayor 12, Madrid</span><span class="tok__tag" aria-hidden="true">[ADDRESS]</span></span> until Friday. Thanks, <span class="tok tok--rm" data-tok><span class="tok__raw">Ana</span><span class="tok__tag" aria-hidden="true">[NAME]</span></span> (<span class="tok tok--rm" data-tok><span class="tok__raw">ana.ruiz@example.com</span><span class="tok__tag" aria-hidden="true">[EMAIL]</span></span>). cc: <span class="tok tok--keep" data-tok><span class="tok__raw">Support team</span><span class="tok__tag" aria-hidden="true">kept</span></span></p>
+        </div>
+      </figure>
     </div>
   </div>
 </section>
 
-<!-- STATEMENT -->
-<section class="statement on-dark" aria-labelledby="st-h" data-statement>
+<div class="mesh mesh--c2b" aria-hidden="true"></div>
+
+<!-- 02 NOTHING LEAVES ================================================ -->
+<section class="local" id="local" data-ground="blue" data-local aria-labelledby="local-h">
   <div class="wrap">
-    <p class="eyebrow">02. Where it runs</p>
-    <h2 class="statement__text" id="st-h" data-words><span data-c="lime">Nothing leaves your machines.</span> No data, no sample, no result. <span data-c="coral">Your keys</span> stay with you.</h2>
-    <div class="statement__grid">
-      <div class="chip-card spot">
-        <span class="icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M7.5 8.6A5 5 0 0 0 5.5 10m9 0a5 5 0 0 0-3.3-1.9M2 7a11 11 0 0 1 3-1.9m10 1.9a11 11 0 0 0-6.6-2.4M8.6 12.3a2 2 0 0 1 2.8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="15" r="1" fill="currentColor"/></svg></span>
-        <h3 class="h3">Runs offline</h3>
-        <p>The tool needs no network access. It runs on your servers, next to the data.</p>
-      </div>
-      <div class="chip-card spot">
-        <span class="icon" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="6.5" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 11l8-8m-3 3l2 2m-4 0l1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-        <h3 class="h3">Your keys, your pseudonyms</h3>
-        <p>Hashed identifiers are still personal data, so the key never leaves your side.</p>
-      </div>
-      <div class="chip-card spot">
-        <span class="icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 2.5h7l3 3v12H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 10l2 2 3.5-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <h3 class="h3">No DPA for the pilot</h3>
-        <p>We never see your data, so a pilot needs no data processing agreement.</p>
-      </div>
+    <p class="eyebrow"><span>02</span> Where it runs</p>
+    <h2 class="giant" id="local-h" data-stretch><span class="giant__l1">Nothing leaves</span> <span class="giant__l2">your machines.</span></h2>
+    <div class="local__grid">
+      <p class="lead local__lead">No data, no sample, no result. Your keys stay with you.</p>
+      <figure class="diagram" data-diagram>
+        <svg viewBox="0 0 640 300" role="img" aria-labelledby="dg-t">
+          <title id="dg-t">Diagram: the dataset, Tamizio and the evidence pack all sit inside your server. The arrow to the internet is blocked.</title>
+          <rect data-draw class="dg-box" x="12" y="28" width="420" height="244" rx="18" pathLength="1"/>
+          <text class="dg-label" x="34" y="58">YOUR SERVER · OFFLINE</text>
+          <g class="dg-node"><rect x="40" y="110" width="104" height="76" rx="10"/><text x="92" y="146">dataset</text><text class="dg-sub" x="92" y="166">120,000 rec.</text></g>
+          <path data-draw class="dg-line" d="M144 148 H182" pathLength="1"/>
+          <g class="dg-node dg-node--core"><rect x="182" y="104" width="96" height="88" rx="44"/><text x="230" y="153">tamizio</text></g>
+          <path data-draw class="dg-line" d="M278 148 H316" pathLength="1"/>
+          <g class="dg-node"><rect x="316" y="110" width="92" height="76" rx="10"/><text x="362" y="146">pack.pdf</text><text class="dg-sub" x="362" y="166">+ redacted</text></g>
+          <path data-draw class="dg-out" d="M432 148 H560" pathLength="1"/>
+          <g class="dg-block"><circle cx="482" cy="148" r="17"/><path d="M474 140 L490 156 M490 140 L474 156"/></g>
+          <g class="dg-net"><circle cx="596" cy="148" r="30"/><text x="596" y="200">internet</text><path d="M566 148 H626 M596 118 C580 132 580 164 596 178 M596 118 C612 132 612 164 596 178"/></g>
+        </svg>
+      </figure>
     </div>
+    <ol class="facts">
+      <li data-reveal><span class="facts__n">1</span><h3 class="h3">Runs offline</h3><p>The tool needs no network access. It runs on your servers, next to the data.</p></li>
+      <li data-reveal><span class="facts__n">2</span><h3 class="h3">Your keys, your pseudonyms</h3><p>Hashed identifiers are still personal data, so the key never leaves your side.</p></li>
+      <li data-reveal><span class="facts__n">3</span><h3 class="h3">No DPA for the pilot</h3><p>We never see your data, so a pilot needs no data processing agreement.</p></li>
+    </ol>
   </div>
 </section>
 
-<!-- HOW: horizontal scroll -->
-<section class="how on-dark" id="how" aria-labelledby="how-h" data-how>
-  <div class="how__stick">
-    <div class="wrap how__head">
-      <div>
-        <p class="eyebrow">03. Three steps</p>
-        <h2 class="h2" id="how-h">Scan. Measure. Report.</h2>
-      </div>
-      <p class="how__count" aria-hidden="true"><b data-how-n>01</b> / 03</p>
+<div class="mesh mesh--b2c" aria-hidden="true"></div>
+
+<!-- 03 STEPS ========================================================= -->
+<section class="steps" id="steps" data-ground="cream" aria-labelledby="steps-h">
+  <div class="wrap">
+    <div class="steps__head">
+      <p class="eyebrow"><span>03</span> Three steps</p>
+      <h2 class="h2" id="steps-h">Scan. Measure. Report.</h2>
     </div>
-    <div class="how__track" data-how-track>
-      <article class="panel">
-        <div class="panel__text">
-          <span class="panel__n">01</span>
+    <div class="deck" data-deck>
+      <article class="card card--cream" data-card>
+        <div class="card__text">
+          <span class="card__n">01</span>
           <h3 class="h3">Scan one dataset version</h3>
           <p>Point the tool at one version of one dataset. It finds the personal data and treats it by your rules: removed, pseudonymised with your key, or kept.</p>
         </div>
-        <div class="panel__vis" aria-hidden="true">
-          <div class="v-rules">
-            <div class="row"><span>“Ana Ruiz”</span><span class="tag">[NAME]</span></div>
-            <div class="row"><span>ana.ruiz@…</span><span class="tag">[EMAIL]</span></div>
-            <div class="row"><span>ES91 2100 …</span><span class="tag">[IBAN]</span></div>
-            <div class="row"><span>CUST-48213</span><span class="tag">h:9f2c41d7</span></div>
-            <div class="row"><span>Support team</span><span class="tag tag--k">kept</span></div>
-          </div>
+        <div class="card__vis cli" aria-hidden="true">
+          <p class="cli__cmd"><span>$</span> tamizio scan ./tickets</p>
+          <p class="cli__row"><span>“Ana Ruiz”</span><i class="t t--rm">[NAME]</i></p>
+          <p class="cli__row"><span>ana.ruiz@…</span><i class="t t--rm">[EMAIL]</i></p>
+          <p class="cli__row"><span>ES91 2100 …</span><i class="t t--rm">[IBAN]</i></p>
+          <p class="cli__row"><span>CUST-48213</span><i class="t t--ps">h:9f2c41d7</i></p>
+          <p class="cli__row"><span>Support team</span><i class="t t--keep">kept</i></p>
         </div>
       </article>
-      <article class="panel">
-        <div class="panel__text">
-          <span class="panel__n">02</span>
+      <article class="card card--blue" data-card>
+        <div class="card__text">
+          <span class="card__n">02</span>
           <h3 class="h3">Measure what it missed</h3>
           <p>Your team marks all PII in a random sample, 300 to 500 items, about 2 to 4 hours of work. The tool checks itself against it and reports the share missed, with a 95% confidence interval.</p>
         </div>
-        <div class="panel__vis" aria-hidden="true">
-          <div class="v-ci" data-ci>
-            <div class="r"><span>Names</span><span class="track"><span class="ci" style="left:10%;width:18%"></span><span class="pt" style="left:17.5%"></span></span><span class="v">7%</span></div>
-            <div class="r"><span>Phones</span><span class="track"><span class="ci" style="left:7.5%;width:30%"></span><span class="pt" style="left:17.5%"></span></span><span class="v">7%</span></div>
-            <div class="r"><span>IDs</span><span class="track"><span class="ci" style="left:7.5%;width:42.5%"></span><span class="pt" style="left:22.5%"></span></span><span class="v">9%</span></div>
-            <div class="r"><span>Addresses</span><span class="track"><span class="ci" style="left:27.5%;width:62.5%"></span><span class="pt" style="left:52.5%"></span></span><span class="v">21%</span></div>
-            <div class="r"><span>Total</span><span class="track"><span class="ci" style="left:12%;width:11%"></span><span class="pt" style="left:16.75%"></span></span><span class="v">6.7%</span></div>
-          </div>
+        <div class="card__vis ci" aria-hidden="true">
+          <p class="ci__axis"><span>0%</span><span>20%</span><span>40%</span></p>
+          <div class="ci__r"><span>Names</span><span class="ci__track"><i class="ci__bar" style="--l:10%;--w:17.5%"></i><i class="ci__pt" style="--l:17.5%"></i></span><b>7%</b></div>
+          <div class="ci__r"><span>Phones</span><span class="ci__track"><i class="ci__bar" style="--l:7.5%;--w:30%"></i><i class="ci__pt" style="--l:17.5%"></i></span><b>7%</b></div>
+          <div class="ci__r"><span>IDs</span><span class="ci__track"><i class="ci__bar" style="--l:7.5%;--w:42.5%"></i><i class="ci__pt" style="--l:22.5%"></i></span><b>9%</b></div>
+          <div class="ci__r"><span>Addresses</span><span class="ci__track"><i class="ci__bar" style="--l:27.5%;--w:62.5%"></i><i class="ci__pt" style="--l:52.5%"></i></span><b>21%</b></div>
+          <div class="ci__r ci__r--total"><span>Total</span><span class="ci__track"><i class="ci__bar" style="--l:12%;--w:11.25%"></i><i class="ci__pt" style="--l:16.75%"></i></span><b>6.7%</b></div>
         </div>
       </article>
-      <article class="panel">
-        <div class="panel__text">
-          <span class="panel__n">03</span>
+      <article class="card card--cream" data-card>
+        <div class="card__text">
+          <span class="card__n">03</span>
           <h3 class="h3">Hand one page to your DPO</h3>
           <p>You get a redacted copy and a one-page evidence pack, input for your data protection impact assessment (DPIA, GDPR Art. 35). Your data protection officer reviews it and decides.</p>
         </div>
-        <div class="panel__vis" aria-hidden="true">
-          <div class="v-doc v-doc2"><i class="t"></i><i></i><i></i></div>
-          <div class="v-doc" style="position:relative;z-index:1">
-            <i class="t"></i><i style="width:90%"></i><i style="width:60%"></i>
-            <div class="g"><i></i><i></i><i></i><i></i></div>
-            <i></i><i></i><i style="width:80%"></i><i></i><i style="width:65%"></i><i></i>
-            <div class="sig">DPO<i></i></div>
+        <div class="card__vis minidoc" aria-hidden="true">
+          <div class="minidoc__page">
+            <i class="minidoc__t"></i><i style="width:88%"></i><i style="width:62%"></i>
+            <div class="minidoc__g"><i></i><i></i><i></i><i></i></div>
+            <i></i><i style="width:80%"></i><i></i><i style="width:66%"></i>
+            <p class="minidoc__sig">DPO <i></i></p>
           </div>
-        </div>
-      </article>
-      <article class="panel panel--end">
-        <div class="panel__text">
-          <p class="eyebrow">For processors</p>
-          <h3 class="h3">Process data for clients? Give each client the pack as input for their own DPIA.</h3>
-          <div class="btn-row"><a class="btn btn--ink" href="#pack">See the evidence pack</a></div>
+          <span class="minidoc__stamp">Input for<br>your DPIA</span>
         </div>
       </article>
     </div>
+    <p class="steps__foot" data-reveal><span class="eyebrow">For processors</span> Process data for clients? Give each client the pack as input for their own DPIA. <a class="link" href="#pack">See the evidence pack</a></p>
   </div>
 </section>
 
-<!-- EVIDENCE PACK -->
-<section class="pack" id="pack" aria-labelledby="pack-h">
+<div class="mesh mesh--c2b" aria-hidden="true"></div>
+
+<!-- 04 PACK ========================================================== -->
+<section class="pack" id="pack" data-ground="blue" aria-labelledby="pack-h">
   <div class="wrap">
     <div class="pack__head">
       <div>
-        <p class="eyebrow">04. The evidence pack</p>
+        <p class="eyebrow"><span>04</span> The evidence pack</p>
         <h2 class="h2" id="pack-h">One page: what you know, and what you don’t.</h2>
       </div>
       <p class="lead">A sample pack for a fictional helpdesk dataset. Every number is invented to show the format. It is input for your DPIA, not a certificate of compliance.</p>
     </div>
 
-    <div class="stats">
-      <div class="stat stat--ink"><b data-count="107056">107,056</b><span>PII items found, in 71,480 of 120,000 records</span></div>
-      <div class="stat"><b data-count="98.9" data-dec="1" data-suffix="%">98.9%</b><span>of found items removed or pseudonymised; 1,208 kept by your rule</span></div>
-      <div class="stat stat--coral"><b>4.8 to 9.3%</b><span>of PII estimated missed, measured on 480 items your team labelled</span></div>
-      <div class="stat stat--lime"><b>5,200 to 10,600</b><span>missed PII items estimated to remain in the dataset</span></div>
-    </div>
+    <dl class="figs">
+      <div class="fig" data-reveal><dt>PII items found, in 71,480 of 120,000 records</dt><dd data-count data-to="107056">107,056</dd></div>
+      <div class="fig" data-reveal><dt>of found items removed or pseudonymised; 1,208 kept by your rule</dt><dd data-count data-to="98.9" data-dec="1" data-suffix="%">98.9%</dd></div>
+      <div class="fig fig--mark" data-reveal><dt>of PII estimated missed, measured on 480 items your team labelled</dt><dd><span class="fig__bar">4.8–9.3%</span></dd></div>
+      <div class="fig" data-reveal><dt>missed PII items estimated to remain in the dataset</dt><dd>5,200–10,600</dd></div>
+    </dl>
 
-    <div class="pack__grid">
-      <div class="pack__list">
-        <article class="chapter" data-chapter="0">
-          <span class="n">Section 1 and 2</span>
+    <div class="walk">
+      <ol class="walk__list">
+        <li class="chapter" data-chapter="0">
+          <span class="chapter__n">Sections 1 and 2</span>
           <h3 class="h3">What was found, and what was done</h3>
           <p>The dataset checked, its fingerprint, and the totals: found, removed, pseudonymised, kept.</p>
-        </article>
-        <article class="chapter" data-chapter="1">
-          <span class="n">Section 3</span>
+        </li>
+        <li class="chapter" data-chapter="1">
+          <span class="chapter__n">Section 3</span>
           <h3 class="h3">How much was probably missed</h3>
           <p>Per PII type, the share missed on your labelled sample, each with a 95% confidence interval. A type with zero misses is not called clean.</p>
-        </article>
-        <article class="chapter" data-chapter="2">
-          <span class="n">Section 4</span>
+        </li>
+        <li class="chapter" data-chapter="2">
+          <span class="chapter__n">Section 4</span>
           <h3 class="h3">Recall on a public benchmark</h3>
           <p>The same engines and settings on an open English and Spanish set, so you can compare tools on equal terms.</p>
-        </article>
-        <article class="chapter" data-chapter="3">
-          <span class="n">Section 5 and 6</span>
+        </li>
+        <li class="chapter" data-chapter="3">
+          <span class="chapter__n">Sections 5 and 6</span>
           <h3 class="h3">What was not checked</h3>
           <p>Attachments, other languages, special-category data: every gap is listed. Then a line for your DPO to sign.</p>
-        </article>
-      </div>
-      <div class="pack__sticky">
+        </li>
+      </ol>
+      <div class="walk__sticky">
         <div class="paper" data-paper>
           <div class="paper__inner" data-paper-inner>
-            <img src="assets/sample-evidence-pack.webp" width="1240" height="1755" loading="lazy" alt="Sample evidence pack, one A4 page with invented numbers: the dataset checked, a summary of 107,056 PII items found with an estimated 4.8 to 9.3 percent missed, a table of PII types with share missed and 95% confidence intervals, recall on an English and Spanish benchmark, a list of what was not checked, and a line for the DPO to sign.">
+            <img src="assets/sample-evidence-pack.webp" width="1240" height="1755" loading="lazy" decoding="async" alt="Sample evidence pack, one A4 page with invented numbers: the dataset checked, a summary of 107,056 PII items found with an estimated 4.8 to 9.3 percent missed, a table of PII types with share missed and 95% confidence intervals, recall on an English and Spanish benchmark, a list of what was not checked, and a line for the DPO to sign.">
+            <span class="paper__box" data-paper-box aria-hidden="true"></span>
           </div>
         </div>
-        <p class="pack__links"><a class="link" href="assets/sample-evidence-pack.pdf">Open the sample PDF (A4, 1 page)</a><a class="link" href="assets/sample-evidence-pack.png">Full-size image</a></p>
+        <p class="walk__links"><a class="link" href="assets/sample-evidence-pack.pdf">Open the sample PDF (A4, 1 page)</a> <a class="link" href="assets/sample-evidence-pack.png">Full-size image</a></p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- PILOT -->
-<section class="pilot on-dark" id="pilot" aria-labelledby="pilot-h">
+<div class="mesh mesh--b2c" aria-hidden="true"></div>
+
+<!-- 05 PILOT ========================================================= -->
+<section class="pilot" id="pilot" data-ground="cream" aria-labelledby="pilot-h">
   <div class="wrap">
     <div class="pilot__head">
-      <p class="eyebrow">05. The pilot</p>
-      <h2 class="h2" id="pilot-h">One pack on one dataset. <span class="dim">On your machines, with your data.</span></h2>
+      <p class="eyebrow"><span>05</span> The pilot</p>
+      <h2 class="h2" id="pilot-h">One pack on one dataset. <span class="soft">On your machines, with your data.</span></h2>
     </div>
 
     <div class="prices">
-      <div class="price-card spot">
-        <span class="label">Pilot</span>
-        <b>€3,000 to €6,000</b>
+      <div class="price" data-reveal>
+        <span class="price__k">Pilot</span>
+        <b class="price__v">€3,000–€6,000</b>
         <p>One evidence pack on one version of one dataset.</p>
       </div>
-      <div class="price-card spot">
-        <span class="label">After the pilot</span>
-        <b>€8,000 to €15,000 a year</b>
+      <div class="price" data-reveal>
+        <span class="price__k">After the pilot</span>
+        <b class="price__v">€8,000–€15,000 <small>a year</small></b>
         <p>Re-run it on each new dataset version.</p>
       </div>
-      <div class="price-card price-card--hero beam">
-        <span class="label">Before you pay</span>
-        <b>A pack on your own data</b>
-        <p>Nothing is paid before the tool has produced a pack on your own data. The price ranges are working estimates; the form asks what you would pay.</p>
+      <p class="prices__note">Both ranges are working estimates; the form asks what you would pay.</p>
+      <div class="stamp" data-stamp aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <defs><path id="stamp-c" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs>
+          <circle class="stamp__ring" cx="100" cy="100" r="94"/>
+          <circle class="stamp__ring stamp__ring--in" cx="100" cy="100" r="56"/>
+          <g class="stamp__spin"><text><textPath href="#stamp-c" textLength="460">NOTHING PAID BEFORE A PACK ON YOUR DATA ·</textPath></text></g>
+          <text class="stamp__mid" x="100" y="96">€0</text>
+          <text class="stamp__mid2" x="100" y="120">UNTIL THE PACK</text>
+        </svg>
       </div>
     </div>
+    <p class="pilot__promise"><strong>Nothing is paid before the tool has produced a pack on your own data.</strong></p>
 
     <dl class="terms">
-      <div class="term-row"><dt>Status</dt><dd>In development. <strong>First pilots are planned from January 2027.</strong></dd></div>
-      <div class="term-row"><dt>Your effort</dt><dd>Your team marks all PII in a random sample, enough to give 300 to 500 items. Our estimate: 2 to 4 hours of staff time.</dd></div>
-      <div class="term-row"><dt>Data formats</dt><dd>The first version reads one format. We pick it from what pilot teams use.</dd></div>
-      <div class="term-row"><dt>Detection</dt><dd>Free engines that run on your machines. We choose them with a public Spanish benchmark comparing Presidio, GLiNER-PII and OpenAI Privacy Filter, planned for December 2026.</dd></div>
-      <div class="term-row"><dt>Not in v1</dt><dd>Special-category data (GDPR Art. 9); measured recall beyond English and Spanish, for example Catalan; PDFs and images. The pack lists them as not checked.</dd></div>
+      <div class="terms__row"><dt>Status</dt><dd>In development. <strong>First pilots are planned from January 2027.</strong></dd></div>
+      <div class="terms__row"><dt>Your effort</dt><dd>Your team marks all PII in a random sample, enough to give 300 to 500 items. Our estimate: 2 to 4 hours of staff time.</dd></div>
+      <div class="terms__row"><dt>Data formats</dt><dd>The first version reads one format. We pick it from what pilot teams use.</dd></div>
+      <div class="terms__row"><dt>Detection</dt><dd>Free engines that run on your machines. We choose them with a public Spanish benchmark comparing Presidio, GLiNER-PII and OpenAI Privacy Filter, planned for December 2026.</dd></div>
+      <div class="terms__row"><dt>Not in v1</dt><dd>Special-category data (GDPR Art. 9); measured recall beyond English and Spanish, for example Catalan; PDFs and images. The pack lists them as not checked.</dd></div>
       <!-- FOUNDER: add one line of background and a profile link here. -->
-      <div class="term-row"><dt>Who is behind it</dt><dd>Andreu Paneque, founder, based in Spain. <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></dd></div>
+      <div class="terms__row"><dt>Who is behind it</dt><dd>Andreu Paneque, founder, based in Spain. <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></dd></div>
     </dl>
   </div>
 </section>
 
-<!-- REQUEST -->
-<section class="request" id="request" aria-labelledby="request-h">
-  <div class="wrap request__grid">
-    <div class="request__big">
-      <p class="eyebrow">06. Request a pilot</p>
-      <h2 class="h2" id="request-h">Try it on your own data.</h2>
-      <p>The form asks for your name, work email, company and role, then these seven questions. Answer in Spanish or English. It is hosted by Tally, a Belgian service that stores answers in the EU.</p>
-      <div class="btn-row"><a class="btn btn--ink" href="https://tally.so/r/8NxWBP">Request a pilot <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+<div class="mesh mesh--c2b" aria-hidden="true"></div>
+
+<!-- 06 REQUEST ======================================================= -->
+<section class="request" id="request" data-ground="blue" aria-labelledby="request-h">
+  <div class="wrap">
+    <p class="eyebrow"><span>06</span> Try it on your own data</p>
+    <h2 class="request__h" id="request-h"><a class="request__big" href="https://tally.so/r/8NxWBP">Request a <span class="nw">pilot<svg class="request__arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span></a></h2>
+    <div class="request__grid">
       <div class="request__notes">
+        <p>The form asks for your name, work email, company and role, then these seven questions. Answer in Spanish or English. It is hosted by Tally, a Belgian service that stores answers in the EU.</p>
         <p>Prefer email? Send the same answers to <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</p>
-        <p><strong>Not ready for a pilot?</strong> Email <a class="link" href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">hello@tamizio.eu</a> and we will send you the Spanish benchmark when it is published.</p>
-        <p><a class="link" href="privacy.html">Privacy notice for pilot requests</a></p>
+        <p><strong>Not ready for a pilot?</strong> Email us and we will send you the Spanish benchmark when it is published.</p>
+        <div class="btn-row">
+          <a class="btn" href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">Send me the benchmark</a>
+        </div>
+        <p class="request__small"><a class="link" href="privacy.html">Privacy notice for pilot requests</a></p>
       </div>
+      <ol class="qs">
+        <li><span>Q1</span>Do you train or fine-tune models on personal data? Which tools or pipeline prepare that training data?</li>
+        <li><span>Q2</span>Is it your own users’ or staff data, or your clients’ data?</li>
+        <li><span>Q3</span>What would make you need this: a request from your DPO, a client asking, an audit?</li>
+        <li><span>Q4</span>What do you do today instead, and what does that cost you in time or money?</li>
+        <li><span>Q5</span>Who signs the purchase? Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</li>
+        <li><span>Q6</span>How often would you re-run it, for example for each new dataset version?</li>
+        <li><span>Q7</span>Would you try it on your own data? If yes, which dataset, and roughly how many records?</li>
+      </ol>
     </div>
-    <ol class="qs">
-      <li><span>Q1</span>Do you train or fine-tune models on personal data? Which tools or pipeline prepare that training data?</li>
-      <li><span>Q2</span>Is it your own users’ or staff data, or your clients’ data?</li>
-      <li><span>Q3</span>What would make you need this: a request from your DPO, a client asking, an audit?</li>
-      <li><span>Q4</span>What do you do today instead, and what does that cost you in time or money?</li>
-      <li><span>Q5</span>Who signs the purchase? Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</li>
-      <li><span>Q6</span>How often would you re-run it, for example for each new dataset version?</li>
-      <li><span>Q7</span>Would you try it on your own data? If yes, which dataset, and roughly how many records?</li>
-    </ol>
   </div>
 </section>
 
+<div class="mesh mesh--b2c" aria-hidden="true"></div>
+
 </main>
 
-<footer class="footer on-dark">
+<footer class="footer" id="footer" data-ground="cream">
   <div class="wrap">
-    <div class="footer__cols">
-      <p>Tamizio, from <em>tamiz</em>: a sieve. Personal data is caught before training; everything else passes through.</p>
-      <div class="footer__links">
-        <div>
-          <h3>Product</h3>
-          <ul>
-            <li><a href="#sieve">How it works</a></li>
-            <li><a href="#pack">Evidence pack</a></li>
-            <li><a href="#pilot">Pilot</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3>Contact</h3>
-          <ul>
-            <li><a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></li>
-            <li><a href="https://tally.so/r/8NxWBP">Request a pilot</a></li>
-            <li><a href="privacy.html">Privacy notice</a></li>
-          </ul>
-        </div>
-      </div>
+    <div class="footer__word">
+      <canvas class="footer__canvas" data-halftone data-text="Tamizio" aria-hidden="true"></canvas>
+      <p class="footer__fallback" aria-hidden="true">Tamizio</p>
     </div>
-    <p class="footer__word" aria-hidden="true">Tamizio</p>
+    <div class="footer__cols">
+      <p class="footer__about">Tamizio, from <em>tamiz</em>: a sieve. Personal data is caught before training; everything else passes through.</p>
+      <nav class="footer__links" aria-label="Footer">
+        <a href="#catch">How it works</a>
+        <a href="#pack">Evidence pack</a>
+        <a href="#pilot">Pilot</a>
+        <a href="https://tally.so/r/8NxWBP">Request a pilot</a>
+        <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>
+        <a href="privacy.html">Privacy notice</a>
+      </nav>
+    </div>
     <div class="footer__legal">
       <p>Tamizio. Andreu Paneque, Spain.</p>
       <p>No cookies, analytics or trackers. Updated November 2026.</p>
@@ -392,6 +362,7 @@
 </footer>
 
 <script src="assets/js/motion.min.js"></script>
+<script src="assets/js/canvas.js"></script>
 <script src="assets/js/site.js"></script>
 </body>
 </html>
