@@ -42,9 +42,11 @@
   var EASE = bezier(0.23, 1, 0.32, 1);
 
   /* ------------------------------------------------------------ hero sieve */
+  /* ------------------------------------------------------------ hero sieve */
   function hero(canvas) {
     var host = canvas.closest("#hero") || canvas.parentElement;
     var sieve = host.querySelector("[data-hero-sieve]");
+    var tally = host.querySelector("[data-hero-tally]");
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -55,15 +57,19 @@
       ["ana.ruiz@example.com", "[EMAIL]"], ["t.becker@example.org", "[EMAIL]"], ["+34 600 123 456", "[PHONE]"],
       ["+34 911 555 010", "[PHONE]"], ["12345678Z", "[DNI]"], ["X1234567L", "[NIE]"], ["ES91 2100 0418 4502", "[IBAN]"],
       ["Calle Mayor 12", "[ADDRESS]"], ["CUST-48213", "h:9f2c41d7"], ["CUST-50977", "h:3a7e0b12"]];
+    var PHONE = [["ana@example.com", "[EMAIL]"], ["tom@example.org", "[EMAIL]"]];
+    /* the pre-placed, already wiped tags (seed and still frame), in placing order */
+    var SEED = [PII[4], PII[1], PII[12], PII[6], PII[11], PII[8], PII[10], PII[2]];
 
-    /* timings (s) of a catch: land + slide, wipe, hold, exit */
-    var T_SLIDE = 0.18, T_LAND = 0.12, T_SHOW = 0.22, T_WIPE = 0.28, T_HOLD = 2.2, T_OUT = 0.3;
-    var GAP = 14, ROW = 11, PADX = 10, BOXGAP = 10;
+    /* timings (s) of a catch: slide, land, wipe start, wipe, eviction (caught tags have no expiry) */
+    var T_SLIDE = 0.18, T_LAND = 0.12, T_SHOW = 0.22, T_WIPE = 0.28, T_OUT = 0.3;
+    var GAP = 14, ROW = 11, PADX = 10, BOXGAP = 10, THREAD = 16;
 
-    var W = 0, H = 0, dpr = 1, meshY = 0, fs = 13, bh = 25, band = 14, top0 = 72, spawnY = 60;
-    var dots = [], toks = [], kicks = [], masks = [], nL = 2, LW = 150;
-    var raf = 0, running = false, inView = false, last = 0, acc = 0, now = 0, lastClean = false, bag = [], catches = 0, misses = 0;
-    var ptr = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4 };
+    var W = 0, H = 0, dpr = 1, meshY = 0, fs = 13, bh = 25, band = 14, top0 = 72, spawnY = 60, small = false, G = 220, VMAX = 140;
+    var dots = [], toks = [], kicks = [], masks = [], nL = 3, LW = 120;
+    var raf = 0, running = false, inView = false, last = 0, acc = 0, now = 0, bag = [], catches = 0, misses = 0, passed = 0, seeded = 0;
+    var flying = 0, held = 0, probeT = -1, tallyLen = -1;
+    var ptr = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, on: false }, amp = 0;
 
     function font(w) { return (w || 500) + " " + fs + "px \"Geist Mono\", ui-monospace, monospace"; }
 
@@ -75,35 +81,49 @@
       return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
     }
 
+    /* contract §12: no falling glyph inside these rects (+8px) */
+    function measureMasks() {
+      masks = [];
+      var els = host.querySelectorAll("[data-hero-mask], .tag-line, .hero__h, .hero__lead, .hero__actions, .hero__note");
+      for (var m = 0; m < els.length; m++) {
+        var b = rel(els[m]);
+        if (b.w && b.h) masks.push({ x: b.x - 8, y: b.y - 8, w: b.w + 16, h: b.h + 16, el: els[m] });
+      }
+    }
+
     function resize() {
       var r = host.getBoundingClientRect();
       W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       meshY = sieve ? rel(sieve).y + sieve.offsetHeight / 2 : H * 0.58;
-      fs = W < 640 ? 11.5 : 13; bh = fs + 12; band = Math.max(12, bh / 2 + 1.5);
+      small = W < 640;
+      fs = small ? 11.5 : 13; bh = fs + 12; band = Math.max(12, bh / 2 + 1.5);
+      G = small ? 120 : 220; VMAX = small ? 80 : 140;
       top0 = (parseFloat(getComputedStyle(root).getPropertyValue("--nav-h")) || 64) + 8;
+      measureMasks();
       spawnY = top0 - fs;
-      /* contract §12: no falling glyph inside these rects (+8px) */
-      masks = [];
-      var els = host.querySelectorAll("[data-hero-mask], .tag-line, .hero__h, .hero__lead, .hero__actions, .hero__note");
-      for (var m = 0; m < els.length; m++) {
-        var b = rel(els[m]);
-        if (b.w && b.h) masks.push({ x: b.x - 8, y: b.y - 8, w: b.w + 16, h: b.h + 16 });
+      if (small) { /* phones: words start under the headline, so each one is on screen for over a second */
+        var hh = host.querySelector(".hero__h");
+        if (hh) { var hb = rel(hh); spawnY = Math.min(hb.y + hb.h + 8 + fs, meshY - 2 * bh - 40); }
       }
-      nL = Math.max(2, Math.floor(W / 150)); LW = W / nL;
+      nL = Math.max(3, Math.floor(W / 120)); LW = W / nL;
       dots = [];
       for (var row = -1; row <= 1; row++) {
         for (var x = (row & 1 ? GAP / 2 : 0); x < W + GAP; x += GAP) dots.push({ x: x, y: meshY + row * ROW, r: row === 0 ? 1.9 : 1.6 });
       }
-      toks = []; kicks = []; acc = 0;
+      toks = []; kicks = []; bag = []; acc = 0; catches = 0; misses = 0; passed = 0;
       seed();
     }
 
-    /* spawns per second; PII share is .5 per draw, never two clean words in a row (~a catch every .8s at 1440) */
-    function rate() { return Math.max(1.3, W / 1440 * 3.2) * 0.6 * (W < 640 ? 0.5 : 1); }
+    /* spawns per second; PII share .3 per draw */
+    function rate() { return small ? 3.4 : Math.max(3.4, W / 1440 * 6.6); }
 
-    function nextPII() { if (!bag.length) bag = shuffle(PII.slice()); return bag.pop(); }
+    /* phones get the shorter raw values, so a caught word's unwiped box fits between resting tags */
+    function nextPII() {
+      if (!bag.length) bag = shuffle(PII.filter(function (p) { return !small || p[0].length <= 15; }).concat(small ? PHONE : []));
+      return bag.pop();
+    }
     function measure(text, w) { ctx.font = font(w); return ctx.measureText(text).width; }
 
     /* a lane is free when no falling token in it is within 60px, and nothing overlaps the new word */
@@ -111,14 +131,14 @@
       for (var i = 0; i < toks.length; i++) {
         var o = toks[i];
         if (o.st !== 0) continue;
-        if (o.lane === lane && Math.abs(o.y - y) < 60) return false;
+        if (o.lane === lane && Math.abs(o.y - y) < (small ? 40 : 60)) return false;
         if (x < o.x + o.w + 14 && o.x < x + w + 14 && Math.abs(o.y - y) < fs + 14) return false;
       }
       return true;
     }
 
     function spawn(y) {
-      var pii = lastClean || Math.random() < 0.5, p = pii ? nextPII() : null;
+      var pii = Math.random() < 0.3, p = pii ? nextPII() : null;
       var text = pii ? p[0] : WORDS[(Math.random() * WORDS.length) | 0];
       var w = measure(text), tw = pii ? measure(p[1], 650) : 0;
       var order = shuffle(Array.apply(null, Array(nL)).map(function (_, i) { return i; }));
@@ -127,36 +147,55 @@
         var x = clamp(lane * LW + (LW - w) / 2 + rnd(-LW * 0.12, LW * 0.12), PADX, Math.max(PADX, W - w - PADX));
         if (!free(lane, x, w, y)) continue;
         var d = Math.max(0, y - spawnY), v0 = rnd(18, 30);
-        toks.push({ x: x, y: y, vy: Math.min(140, Math.sqrt(v0 * v0 + 440 * d)), text: text, tag: pii ? p[1] : "",
-          pii: pii, w: w, tw: tw, lane: lane, st: 0, t: 0, x0: x, x1: x, y0: y });
-        lastClean = !pii;
+        toks.push({ x: x, y: y, vy: Math.min(VMAX, Math.sqrt(v0 * v0 + 2 * G * d)), text: text, tag: pii ? p[1] : "",
+          pii: pii, clean: !pii, w: w, tw: tw, lane: lane, st: 0, t: 0, x0: x, x1: x, y0: y, row: 0, ry: meshY, born: 0 });
         return toks[toks.length - 1];
       }
       return null;
     }
 
     function seed() {
-      var n = Math.round(rate() * (meshY - spawnY) / 115);
       var still = reduce || paused;
+      var n = Math.round(rate() * (meshY - spawnY) / (small ? 60 : 115));
+      seedTags(still ? (small ? 4 : 8) : (small ? 3 : 5));
+      var tags = toks.slice();
       for (var i = 0, made = 0; i < n * 6 && made < n; i++) {
         var t = spawn(rnd(spawnY, meshY - band - 24));
-        if (t && still && alpha(t) < 1) { toks.pop(); t = null; } /* a still frame holds no half-faded word */
+        if (t && still && (alpha(t) < 1 || hidden(t, tags))) { toks.pop(); t = null; } /* a still frame: whole, unique, uncovered words */
+        if (t && t.pii && !still && t.y > landY(1) - 40) { toks.pop(); t = null; } /* room to book and slide first */
         if (t) made++;
       }
-      if (still) stillTags();
+    }
+    function hidden(t, tags) {
+      for (var i = 0; i < toks.length - 1; i++) if (toks[i].text === t.text) return true;
+      for (var k = 0; k < tags.length; k++) {
+        var g = tags[k];
+        if (t.x - 4 < g.x + g.tw + 7 && g.x - 7 < t.x + t.w + 4 && Math.abs(t.y - g.y) < (bh + fs) / 2 + 4) return true;
+      }
+      return false;
     }
 
-    /* the reduced / paused-at-boot still: three caught tags, spaced so they never touch */
-    function stillTags() {
-      var picks = W < 640 ? [PII[0], PII[6], PII[8]] : [PII[4], PII[1], PII[12]];
-      var slot = W / 3;
-      for (var k = 0; k < 3; k++) {
-        var p = picks[k], w = measure(p[0]), tw = measure(p[1], 650);
-        var x = clamp(slot * k + (slot - tw - 14) / 2 + 7, PADX + 7, W - tw - 7 - PADX);
-        toks.push({ x: x, y: meshY, vy: 0, text: p[0], tag: p[1], pii: true, w: w, tw: tw, lane: -1, st: 1, t: T_SHOW + T_WIPE + 0.4,
-          x0: x, x1: x, y0: meshY, res: true, sl: 1 });
+    /* pre-placed, already wiped tags: about two thirds on the mesh, the rest stacked on a mesh tag */
+    function seedTags(n) {
+      var n1 = Math.floor(n / 3), n0 = n - n1, base = [];
+      seeded = 0;
+      for (var k = 0; k < n; k++) {
+        var p = SEED[k % SEED.length], tw = measure(p[1], 650), w = tw + 14, r = k < n0 ? 0 : 1, bx;
+        if (r === 0) bx = W * (k + 0.5) / n0 - w / 2;
+        else { var under = base[(1 + (k - n0) * 2) % base.length]; bx = under ? under.x - 7 : W / 2; }
+        var x = slot(null, r, bx, w, W);
+        if (x === null && r === 0) { r = 1; x = slot(null, 1, bx, w, W); }
+        if (x === null) continue;
+        var t = { x: x + 7, y: rowY(r), vy: 0, text: p[0], tag: p[1], pii: true, w: measure(p[0]), tw: tw, lane: -1, st: 1,
+          t: T_SHOW + T_WIPE + 0.4, x0: x + 7, x1: x + 7, y0: rowY(r), res: true, sl: T_SLIDE, row: r, ry: rowY(r), born: -100 + k };
+        toks.push(t); seeded++;
+        if (r === 0) base.push(t);
       }
     }
+
+    function rowY(r) { return r ? meshY - bh - 6 : meshY; }
+    /* the line at which a falling word lands on row r */
+    function landY(r) { return r ? rowY(1) - bh / 2 - 3 - fs / 2 : meshY - band - fs / 2; }
 
     /* the caught box: left edge, width, wipe progress */
     function box(t) {
@@ -165,47 +204,144 @@
       var q = clamp((t.t - T_SHOW) / T_WIPE, 0, 1), e = EASE(q);
       return { x: x, w: (t.w + 14) + (t.tw - t.w) * e, q: e };
     }
-    function boxes(except) {
+    /* the boxes a new tag must keep clear of on row r: resting tags (at their slide target) and slots already booked.
+       Tags being evicted are left out: they are gone before the booked word lands (T_OUT < the 50px book lead). */
+    function boxes(except, r) {
       var out = [];
       for (var i = 0; i < toks.length; i++) {
         var o = toks[i];
-        if (o === except || (o.st !== 1 && o.st !== 2)) continue;
-        var b = box(o); b.x = o.x1 - 7; out.push(b); /* reserve the slide target */
-      }
-      for (var j = 0; j < toks.length; j++) { /* and the slots of words already steering in */
-        var r = toks[j];
-        if (r !== except && r.st === 0 && r.res) out.push({ x: r.x1 - 7, w: r.w + 14 });
+        if (o === except || o.row !== r) continue;
+        if (o.st === 1) out.push({ x: o.x1 - 7, w: (box(o).q < 1 ? Math.max(o.w, o.tw) : o.tw) + 14 });
+        else if (o.st === 0 && o.res) out.push({ x: o.x1 - 7, w: Math.max(o.w, o.tw) + 14 });
       }
       return out;
     }
-    function clear(x, w, bs) {
+    function clear(x, w, bs, r) {
       if (x < PADX || x + w > W - PADX) return false;
       for (var i = 0; i < bs.length; i++) if (x < bs[i].x + bs[i].w + BOXGAP && bs[i].x < x + w + BOXGAP) return false;
+      var y0 = rowY(r) - bh / 2 - 4, y1 = rowY(r) + bh / 2 + 4; /* never over the copy */
+      for (var m = 0; m < masks.length; m++) {
+        var k = masks[m];
+        if (x < k.x + k.w && k.x < x + w && y0 < k.y + k.h && k.y < y1) return false;
+      }
       return true;
     }
-
-    /* just above the mesh, book a slot: slide to the nearest free spot (180ms), or pass through if there is none */
-    function book(t) {
-      var bs = boxes(t), w = t.w + 14, bx = t.x - 7, best = null;
-      t.res = true;
-      if (clear(bx, w, bs)) best = bx;
-      else {
-        var cands = [];
-        for (var i = 0; i < bs.length; i++) { cands.push(bs[i].x - BOXGAP - w - 1); cands.push(bs[i].x + bs[i].w + BOXGAP + 1); }
-        var lim = Math.max(240, LW * 2);
-        for (var c = 0; c < cands.length; c++) {
-          if (Math.abs(cands[c] - bx) <= lim && clear(cands[c], w, bs) && (best === null || Math.abs(cands[c] - bx) < Math.abs(best - bx))) best = cands[c];
-        }
+    /* nearest clear left edge on row r within lim of bx, or null */
+    function slot(t, r, bx, w, lim) {
+      var bs = boxes(t, r);
+      if (clear(bx, w, bs, r)) return bx;
+      var cands = [clamp(bx, PADX, W - PADX - w)], best = null;
+      for (var i = 0; i < bs.length; i++) { cands.push(bs[i].x - BOXGAP - w - 1); cands.push(bs[i].x + bs[i].w + BOXGAP + 1); }
+      for (var c = 0; c < cands.length; c++) {
+        var d = Math.abs(cands[c] - bx);
+        if (d <= lim && (best === null || d < Math.abs(best - bx)) && clear(cands[c], w, bs, r)) best = cands[c];
       }
-      if (best === null) { t.pii = false; canvas.setAttribute("data-misses", ++misses); return; }
-      t.x0 = t.x; t.x1 = best + 7; t.sl = 0;
+      return best;
+    }
+    /* make room on row r by sliding the tags (and booked slots) beside [x, x + w] apart, in order, by at most 140px
+       each; every gap stays >= BOXGAP during the slide since all of them ease together. Returns x, or null. */
+    function shove(t, r, x, w) {
+      var L = [], R = [], P = [], i, o, it, cur, moves = [];
+      for (i = 0; i < toks.length; i++) {
+        o = toks[i];
+        if (o.st === 2 && o.row === r) { P.push({ x: o.x1 - 7, w: o.tw + 14 }); continue; } /* pinching out: never slid over */
+        if (o.st === 1 && o.row === r && o.sl < T_SLIDE) return null; /* one shove at a time: gaps hold only for a shared start */
+        if (o === t || o.row !== r || !(o.st === 1 || (o.st === 0 && o.res))) continue;
+        it = { o: o, l: o.x1 - 7, w: (o.st === 1 && box(o).q >= 1 ? o.tw : Math.max(o.w, o.tw)) + 14 };
+        (it.l + it.w / 2 < x + w / 2 ? L : R).push(it);
+      }
+      if (!clear(x, w, [], r)) return null;
+      R.sort(function (a, b) { return a.l - b.l; }); L.sort(function (a, b) { return b.l - a.l; });
+      for (cur = x + w + BOXGAP, i = 0; i < R.length; i++) {
+        var nl = Math.max(R[i].l, cur); cur = nl + R[i].w + BOXGAP;
+        if (nl - R[i].l > 140 || !clear(nl, R[i].w, [], r) || (nl !== R[i].l && !clear(R[i].l, nl - R[i].l + R[i].w, P, r))) return null;
+        if (nl !== R[i].l) moves.push([R[i].o, nl]);
+      }
+      for (cur = x - BOXGAP, i = 0; i < L.length; i++) {
+        var nr = Math.min(L[i].l, cur - L[i].w); cur = nr - BOXGAP;
+        if (L[i].l - nr > 140 || !clear(nr, L[i].w, [], r) || (nr !== L[i].l && !clear(nr, L[i].l - nr + L[i].w, P, r))) return null;
+        if (nr !== L[i].l) moves.push([L[i].o, nr]);
+      }
+      for (i = 0; i < moves.length; i++) { o = moves[i][0]; o.x0 = o.x; o.x1 = moves[i][1] + 7; o.sl = 0; }
+      return x;
+    }
+    /* resting tags on row r that a box at [x, x + w] would touch */
+    function touching(r, x, w) {
+      var out = [];
+      for (var i = 0; i < toks.length; i++) {
+        var q = toks[i];
+        if (q.st === 1 && q.row === r && q.x1 - 7 < x + w + BOXGAP && x < q.x1 - 7 + Math.max(q.w, q.tw) + 14 + BOXGAP) out.push(q);
+      }
+      return out;
+    }
+
+    /* above the mesh, book a slot: row 0 (on the mesh), then row 1 (stacked); if neither has room within lim,
+       the oldest tag in range pinches out and its room is reused. Slide to the slot over 180ms. */
+    function book(t) {
+      var w = Math.max(t.w, t.tw) + 14, bx = t.x - 7, lim = Math.max(240, LW * 2);
+      t.res = true;
+      var r, x = null, n = 0, i;
+      for (i = 0; i < toks.length; i++) if (toks[i].st === 1 || (toks[i].st === 0 && toks[i].res && toks[i] !== t)) n++;
+      /* the mesh keeps showing: past CAP resting tags, every catch reuses an old slot (FIFO) */
+      if (n < (small ? 9 : Math.round(W / 72))) {
+        for (r = 0; r < 2 && x === null; r++) { t.row = r; x = slot(t, r, bx, w, lim); }
+        for (r = 0; r < 2 && x === null; r++) { t.row = r; x = shove(t, r, clamp(bx, PADX, W - PADX - w), w); }
+      }
+      if (x === null) {
+        /* reuse the slot of an old tag in range: it pinches out, with any neighbour the new (wider, unwiped) box
+           would touch. The oldest wins among the slots that cost the fewest evictions. */
+        /* first choice: the oldest tags in range, one at a time, with neighbours sliding outward to fit the new box */
+        var old = toks.filter(function (c) { return c.st === 1 && Math.abs(c.x1 + c.tw / 2 - (bx + w / 2)) <= lim; })
+          .sort(function (a, b) { return a.born - b.born; });
+        for (i = 0; i < old.length && i < 4 && x === null; i++) {
+          var e = old[i], ex = clamp(e.x1 - 7 + (e.tw + 14 - w) / 2, PADX, W - PADX - w);
+          e.st = 2; t.row = e.row;
+          x = shove(t, e.row, ex, w);
+          if (x === null) e.st = 1; else { r = e.row; e.t = 0; }
+        }
+        if (x !== null) { t.ry = rowY(r); t.x0 = t.x; t.x1 = x + 7; t.sl = 0; return; }
+        var o = null, ox = 0, ok = Infinity;
+        for (var j = 0; j < toks.length; j++) {
+          var c = toks[j];
+          if (c.st !== 1 || Math.abs(c.x1 + c.tw / 2 - (bx + w / 2)) > lim) continue;
+          var cx = clamp(c.x1 - 7 + (c.tw + 14 - w) / 2, PADX, W - PADX - w), ev = touching(c.row, cx, w).length;
+          var score = ev * 1e4 + c.born;
+          if (score < ok) { ok = score; o = c; ox = cx; }
+        }
+        if (o) {
+          r = t.row = o.row; x = ox;
+          var gone = touching(r, x, w);
+          for (i = 0; i < gone.length; i++) { gone[i].st = 2; gone[i].t = 0; }
+          if (!clear(x, w, boxes(t, r), r)) x = slot(t, r, bx, w, lim);
+        }
+      } else r = t.row;
+      if (x !== null) { t.ry = rowY(r); t.x0 = t.x; t.x1 = x + 7; t.sl = 0; return; }
+      t.pii = false; t.res = false; t.row = -1; misses++;
     }
     function land(t) {
-      t.st = 1; t.t = 0; t.y0 = t.y;
-      catches++; canvas.setAttribute("data-catches", catches);
-      kicks.push({ x: t.x1 + t.w / 2, t: now, a: 3 });
+      t.st = 1; t.t = 0; t.born = now;
+      /* a new box never touches a stacked one: on the mesh it drops in from just under row 1, on row 1 from above */
+      t.y = t.y0 = t.row ? Math.min(t.y, t.ry) : Math.max(t.y, t.ry - 4);
+      catches++; writeTally();
+      kicks.push({ x: t.x1 + t.w / 2, t: now, a: t.row ? 1.6 : 3 });
     }
-    function slide(t, dt) { if (t.res && t.sl < T_SLIDE) { t.sl += dt; t.x = t.x0 + (t.x1 - t.x0) * EASE(t.sl / T_SLIDE); } }
+    function slide(t, dt) { if (t.res && t.sl < T_SLIDE) { t.sl += dt; t.x = t.x0 + (t.x1 - t.x0) * EASE(Math.min(1, t.sl / T_SLIDE)); } }
+
+    function writeTally() {
+      if (!tally) return;
+      var s = " · " + (catches + seeded) + " caught" + (passed ? " · " + passed + " passed" : "");
+      tally.textContent = s;
+      if (s.length !== tallyLen) { tallyLen = s.length; measureMasks(); } /* the note can widen: keep its mask true */
+    }
+    /* probes for the QA scripts, at most two attribute writes per second */
+    function probe(force) {
+      if (!force && now - probeT < 0.5) return;
+      probeT = now;
+      held = 0;
+      for (var i = 0; i < toks.length; i++) if (toks[i].st === 1) held++;
+      var v = [["data-flying", flying], ["data-held", held], ["data-catches", catches], ["data-misses", misses]];
+      for (var k = 0; k < v.length; k++) if (canvas.getAttribute(v[k][0]) !== String(v[k][1])) canvas.setAttribute(v[k][0], v[k][1]);
+    }
 
     /* mesh displacement: a 3px sag per catch, plus the pointer ripple */
     function sag(x) {
@@ -219,21 +355,21 @@
     }
     function meshOffset(d) {
       var dy = kicks.length ? sag(d.x) : 0;
-      if (ptr.sx > -1e3) {
+      if (amp > 0) {
         var dx = d.x - ptr.sx, dyp = d.y - ptr.sy, dist = Math.sqrt(dx * dx + dyp * dyp);
-        dy += 6 * Math.exp(-(dist * dist) / (110 * 110)) * Math.sin(dist / 13 - now * 7);
+        dy += 6 * amp * Math.exp(-(dist * dist) / (110 * 110)) * Math.sin(dist / 13 - now * 7);
       }
       return dy;
     }
 
-    /* words slip behind the copy whole: fade over 18px as they near a mask rect they share columns with */
+    /* words slip behind the copy whole: fade over 10px as they near a mask rect they share columns with */
     function occl(t) {
       var a = 1, top = t.y - fs / 2, bot = t.y + fs / 2;
       for (var i = 0; i < masks.length; i++) {
         var m = masks[i];
         if (t.x >= m.x + m.w || t.x + t.w <= m.x) continue;
         var d = bot < m.y ? m.y - bot : top > m.y + m.h ? top - m.y - m.h : 0;
-        a = Math.min(a, d / 18);
+        a = Math.min(a, d / 10);
         if (a <= 0) return 0;
       }
       return a;
@@ -249,15 +385,24 @@
       ctx.clearRect(0, 0, W, H);
       var i, t, a, b, by;
       ctx.textBaseline = "middle";
-      /* falling words: solid cream, fading only on entry (under the nav) and exit (below the mesh) */
-      ctx.font = font(); ctx.fillStyle = CREAM;
+      ctx.fillStyle = CREAM;
+      /* lane threads: solid dots drifting down each lane, under the words */
+      var off = (reduce ? 0 : now * 24) % THREAD, ty1 = meshY - band - 4;
+      for (i = 0; i < nL; i++) {
+        var lx = Math.round(i * LW + LW / 2);
+        for (var yy = top0 + off; yy < ty1; yy += THREAD) { ctx.beginPath(); ctx.arc(lx, yy, 0.9, 0, 6.2832); ctx.fill(); }
+      }
+      /* falling words: solid cream, fading only on entry (under the nav), near the copy and on exit (below the mesh) */
+      ctx.font = font(); flying = 0;
       for (i = 0; i < toks.length; i++) {
         t = toks[i];
         if (t.st !== 0) continue;
         a = alpha(t);
         if (a <= 0) continue;
+        ctx.clearRect(t.x - 4, t.y - fs / 2 - 3, t.w + 8, fs + 6); /* threads break around the word */
         ctx.globalAlpha = a;
         ctx.fillText(t.text, t.x, t.y);
+        flying++;
       }
       ctx.globalAlpha = 1;
       /* masks: nav band, copy blocks, and the mesh band itself (words pass "through" it) */
@@ -266,17 +411,17 @@
       ctx.clearRect(0, meshY - band, W, band * 2);
       /* mesh */
       ctx.fillStyle = CREAM;
-      var live = kicks.length || ptr.sx > -1e3;
+      var live = kicks.length || amp > 0;
       for (i = 0; i < dots.length; i++) {
         var d = dots[i], oy = live ? meshOffset(d) : 0;
         ctx.beginPath(); ctx.arc(d.x, d.y + oy, d.r + Math.abs(oy) * 0.06, 0, 6.2832); ctx.fill();
       }
-      /* caught tokens */
+      /* caught tokens, both rows */
       for (i = 0; i < toks.length; i++) {
         t = toks[i];
         if (t.st !== 1 && t.st !== 2) continue;
         b = box(t);
-        var cy = t.y + (kicks.length ? sag(t.x + t.w / 2) : 0);
+        var cy = t.y + (kicks.length ? clamp(sag(t.x + t.w / 2), -2.5, 2.5) : 0); /* rows are 6px apart: never touch */
         by = cy - bh / 2;
         ctx.save();
         ctx.beginPath(); ctx.rect(b.x, by, b.w, bh); ctx.clip();
@@ -300,30 +445,36 @@
     function step(dt) {
       acc = Math.min(acc + dt * rate(), 2);
       if (acc >= 1 && spawn(spawnY)) acc -= 1;
+      var bookY = landY(1) - 50;
       for (var i = toks.length - 1; i >= 0; i--) {
         var t = toks[i];
         t.t += dt;
         if (t.st === 0) {
           var was = t.y;
-          t.vy = Math.min(t.vy + 220 * dt, 140);
+          t.vy = Math.min(t.vy + G * dt, VMAX);
           t.y += t.vy * dt;
-          if (t.pii && !t.res && t.y >= meshY - band - fs / 2 - 44) book(t);
+          if (t.pii && !t.res && t.y >= bookY) book(t);
           slide(t, dt);
-          if (t.pii && t.y >= meshY - band - fs / 2) land(t);
-          if (!t.pii && was < meshY && t.y >= meshY) kicks.push({ x: t.x + t.w / 2, t: now, a: 1.1 });
+          if (t.pii && t.res && t.sl >= T_SLIDE && t.y >= landY(t.row)) land(t);
+          else if (!t.pii && was < meshY && t.y >= meshY) {
+            kicks.push({ x: t.x + t.w / 2, t: now, a: 1.1 });
+            if (t.clean) { passed++; writeTally(); }
+          }
           if (t.y > meshY + band + 100 || t.y > H + 20) toks.splice(i, 1);
         } else if (t.st === 1) {
           slide(t, dt);
-          t.y = t.y0 + (meshY - t.y0) * EASE(clamp(t.t / T_LAND, 0, 1));
-          if (t.t > T_SHOW + T_WIPE + T_HOLD) { t.st = 2; t.t = 0; }
+          t.y = t.y0 + (t.ry - t.y0) * EASE(clamp(t.t / T_LAND, 0, 1));
         } else if (t.st === 2) {
           if (t.t > T_OUT) toks.splice(i, 1);
         }
       }
       for (var j = kicks.length - 1; j >= 0; j--) if (now - kicks[j].t > 1.2) kicks.splice(j, 1);
-      ptr.sx += (ptr.x - ptr.sx) * Math.min(1, dt * 8);
-      ptr.sy += (ptr.y - ptr.sy) * Math.min(1, dt * 8);
-      if (ptr.x < -1e3) ptr.sx = ptr.sy = -1e4;
+      /* pointer ripple: follows the pointer, and fades out over 300ms after it leaves */
+      amp = ptr.on ? Math.min(1, amp + dt / 0.3) : Math.max(0, amp - dt / 0.3);
+      if (ptr.on) {
+        ptr.sx += (ptr.x - ptr.sx) * Math.min(1, dt * 8);
+        ptr.sy += (ptr.y - ptr.sy) * Math.min(1, dt * 8);
+      }
     }
 
     function frame(ts) {
@@ -331,7 +482,7 @@
       if (!running) return;
       var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
       last = ts; now = ts / 1000;
-      step(dt); draw();
+      step(dt); draw(); probe();
       raf = requestAnimationFrame(frame);
     }
     function start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); }
@@ -340,9 +491,10 @@
 
     host.addEventListener("pointermove", function (e) {
       var r = host.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top;
-      if (ptr.sx < -1e3) { ptr.sx = ptr.x; ptr.sy = ptr.y; }
+      if (amp <= 0) { ptr.sx = ptr.x; ptr.sy = ptr.y; }
+      ptr.on = true;
     }, { passive: true });
-    host.addEventListener("pointerleave", function () { ptr.x = ptr.y = -1e4; }, { passive: true });
+    host.addEventListener("pointerleave", function () { ptr.on = false; }, { passive: true });
 
     var rT = 0, lastW = 0;
     function onResize() {
@@ -350,13 +502,14 @@
       rT = setTimeout(function () {
         var hr = host.getBoundingClientRect();
         if (hr.width === lastW && Math.abs(hr.height - H) < 120) return; /* ignore mobile URL-bar jitter */
-        lastW = hr.width; resize(); draw();
+        lastW = hr.width; resize(); draw(); writeTally(); probe(true);
       }, 120);
     }
     window.addEventListener("resize", onResize);
 
     function boot() {
-      resize(); lastW = W; draw();
+      now = performance.now() / 1000;
+      resize(); lastW = W; draw(); writeTally(); probe(true);
       host.classList.add("is-live");
       onVisible(host, function (v) { inView = v; sync(); });
       document.addEventListener("visibilitychange", sync);
@@ -364,6 +517,7 @@
     }
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot, boot);
   }
+
 
   /* ------------------------------------------------------------ footer halftone */
   function halftone(canvas) {
@@ -455,8 +609,12 @@
       }, 150);
     });
 
+    var word = canvas.closest(".footer__word");
     function boot() {
+      /* contract r3 §3: .is-live shows the canvas (and hides the text fallback); keep it only if a wordmark was drawn */
+      if (word) word.classList.add("is-live");
       build(); lw = W;
+      if (!dots.length) { if (word) word.classList.remove("is-live"); return; }
       /* the finished wordmark is drawn at once (full-page captures); the intro plays on first view */
       paint();
       onVisible(canvas, function (v) {

@@ -10,7 +10,13 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
-<script>document.documentElement.classList.add("js"); if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("reduce");</script>
+<script>
+  (function (d) {
+    d.classList.add("js");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("reduce");
+    try { if (localStorage.getItem("tamizio-motion") === "paused") d.classList.add("paused"); } catch (e) {}
+  })(document.documentElement);
+</script>
 </head>
 <body>
 
@@ -84,6 +90,6 @@
   </div>
 </footer>
 
-<script src="assets/js/canvas.js"></script>
+<script src="assets/js/canvas.js" defer></script>
 </body>
 </html>

@@ -58,10 +58,26 @@
   var meter = {}; $$("[data-meter]").forEach(function (el) { meter[el.getAttribute("data-meter")] = el; });
   var meterBar = $("[data-meter-bar]");
   var tokInfo = [], tLines = 1, tLh = 1, tTop = 0, catchPlayed = false, lastS = -1;
-  var tickAnim = null;
+  var tickAnim = null, meterReady = false;
+  var raws = ticket ? $$(".tok__raw", ticket) : [];
 
   function measureTicket() {
     if (!tp) return;
+    /* measure the untightened layout: drop .is-tight and --rw (transitions off), read, then restore */
+    var wasTight = ticket.classList.contains("is-tight");
+    raws.forEach(function (r) { r.style.transition = "none"; unVar(r, "--rw"); });
+    if (wasTight) ticket.classList.remove("is-tight");
+    var wrap = ticket.closest(".ticket-wrap"), grid = wrap && wrap.parentElement;
+    if (wrap) { wrap.style.alignSelf = ""; wrap.style.marginTop = ""; grid.style.minHeight = ""; }
+    var rw = raws.map(function (r) { return r.offsetWidth; });
+    /* pinned scene: pin the ticket's top where centring put it and hold the stage height, so the tightened
+       ticket shrinks from its bottom edge instead of re-centring (no shift of the box or the stage) */
+    if (wrap && scenes()) {
+      var gt = grid.getBoundingClientRect().top, wt = wrap.getBoundingClientRect().top;
+      grid.style.minHeight = grid.offsetHeight + "px";
+      wrap.style.alignSelf = "start";
+      wrap.style.marginTop = (wt - gt).toFixed(1) + "px";
+    }
     tLh = parseFloat(getComputedStyle(tp).lineHeight) || 40;
     tLines = Math.max(1, Math.round(tp.offsetHeight / tLh));
     tTop = tp.offsetTop;
@@ -71,19 +87,32 @@
       var xf = (t.offsetLeft + t.offsetWidth / 2) / w;
       return { el: t, at: line + 0.3 + 0.4 * xf, st: -1, kind: t.classList.contains("tok--ps") ? "ps" : t.classList.contains("tok--keep") ? "keep" : "rm" };
     });
+    raws.forEach(function (r, i) { setVar(r, "--rw", Math.ceil(rw[i]) + "px"); });
+    if (wasTight) ticket.classList.add("is-tight");
+    void ticket.offsetWidth; /* commit the restored state before transitions come back */
+    raws.forEach(function (r) { r.style.transition = ""; });
     lastS = -1;
   }
 
   function setText(el, v) { if (el && el._t !== v) { el._t = v; el.textContent = v; } }
+  /* meters roll in on each change (transient fade, transform only: no layout shift) */
+  function setMeter(el, v) {
+    if (!el || el._t === v) return;
+    setText(el, v);
+    if (!meterReady || reduce || paused() || !el.animate) return;
+    if (el._roll) el._roll.cancel();
+    el._roll = el.animate([{ translate: "0 .3em", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 160, easing: "cubic-bezier(.23,1,.32,1)" });
+  }
 
   function setTicket(s, showScan) {
     /* s: 0..1 progress of the sieve through the ticket. Writes only what changed. */
     if (!ticket) return;
     var key = s.toFixed(4) + (showScan ? "s" : "");
     if (key === lastS) return; lastS = key;
-    var pos = s * (tLines + 0.2), c = { rm: 0, ps: 0, keep: 0 };
+    /* pos starts below 0 so nothing is hit at s = 0 */
+    var pos = s * (tLines + 0.2) - 0.12, c = { rm: 0, ps: 0, keep: 0 };
     for (var i = 0; i < tokInfo.length; i++) {
-      var ti = tokInfo[i], st = pos >= ti.at ? 2 : pos >= ti.at - 0.45 ? 1 : 0;
+      var ti = tokInfo[i], st = s <= 0 ? 0 : pos >= ti.at ? 2 : pos >= ti.at - 0.45 ? 1 : 0;
       if (st !== ti.st) {
         /* hit (vermilion flash) always lands before on */
         ti.el.classList.toggle("is-hit", st >= 1);
@@ -92,13 +121,16 @@
       }
       if (st === 2) c[ti.kind]++;
     }
-    if (scan) setVar(scan, "transform", "translateY(" + (tTop + Math.min(pos, tLines) * tLh).toFixed(1) + "px)"); /* transform, not top: no layout shift */
+    if (scan) setVar(scan, "transform", "translateY(" + (tTop + clamp(pos, 0, tLines) * tLh).toFixed(1) + "px)"); /* transform, not top: no layout shift */
     var sc = !!showScan && s > 0 && s < 1;
     if (ticket._sc !== sc) { ticket._sc = sc; ticket.classList.toggle("is-scanning", sc); }
-    setText(meter.found, String(c.rm + c.ps + c.keep));
-    setText(meter.rm, String(c.rm));
-    setText(meter.ps, String(c.ps));
-    setText(meter.keep, String(c.keep));
+    /* tighten: with every token on (s = 1, pinned scene only), removed/pseudonymised raws collapse */
+    var tight = s >= 1 && scenes();
+    if (ticket._ti !== tight) { ticket._ti = tight; ticket.classList.toggle("is-tight", tight); }
+    setMeter(meter.found, String(c.rm + c.ps + c.keep));
+    setMeter(meter.rm, String(c.rm));
+    setMeter(meter.ps, String(c.ps));
+    setMeter(meter.keep, String(c.keep));
     if (meterBar) setVar(meterBar, "--p", s.toFixed(4));
   }
 
@@ -116,7 +148,9 @@
   /* packet loop: dataset -> tamizio -> pack (1.4s), on toward the internet, hits the X, springs back, rests */
   var PK = { x0: 92, x1: 362, hit: 465, t1: 1.4, t2: 0.34, t3: 0.9, t4: 0.6 };
   PK.T = PK.t1 + PK.t2 + PK.t3 + PK.t4;
-  var pk = { t: 0, raf: 0, last: 0, inView: false, cx: -1 };
+  var pk = { t: 0, raf: 0, last: 0, inView: false, cx: -1, hitT: 0 };
+  function pkUnhit() { clearTimeout(pk.hitT); pk.hitT = 0; diagram.classList.remove("is-hit"); }
+  function pkHit() { clearTimeout(pk.hitT); diagram.classList.add("is-hit"); pk.hitT = setTimeout(pkUnhit, 450); }
   function inOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function spring(t) { /* 0..1 settle, damping ratio .7 (bounce .3) */
     var z = 0.7, w = 11, wd = w * Math.sqrt(1 - z * z);
@@ -134,7 +168,9 @@
     pk.raf = 0;
     var dt = pk.last ? Math.min(0.05, (now - pk.last) / 1000) : 0;
     pk.last = now;
-    pk.t = (pk.t + dt) % PK.T;
+    var t0 = pk.t, t1 = t0 + dt, th = PK.t1 + PK.t2;
+    if (t0 < th && t1 >= th) pkHit(); /* impact with the X */
+    pk.t = t1 % PK.T;
     var x = packetX(pk.t).toFixed(1);
     if (x !== pk.cx) { pk.cx = x; packet.setAttribute("cx", x); }
     pk.raf = requestAnimationFrame(pkFrame);
@@ -144,6 +180,7 @@
     var run = pk.inView && !paused() && !reduce && !document.hidden;
     if (run && !pk.raf) { pk.last = 0; pk.raf = requestAnimationFrame(pkFrame); }
     else if (!run && pk.raf) { cancelAnimationFrame(pk.raf); pk.raf = 0; }
+    if (!run) pkUnhit();
     /* is-live while looping, or held still mid-path when paused in view after it has moved */
     diagram.classList.toggle("is-live", !reduce && (run || (pk.inView && paused() && pk.t > 0)));
   }
@@ -189,11 +226,12 @@
     /* deck: natural (unstuck) tops, built from the deck top + heights + margins, since sticky skews offsetTop */
     off.cards = [];
     if (cards.length && scenes()) {
-      var deck = cards[0].parentElement, top = absTop(deck);
+      var deck = cards[0].parentElement, ds = getComputedStyle(deck);
+      var top = absTop(deck) + (parseFloat(ds.borderTopWidth) || 0) + (parseFloat(ds.paddingTop) || 0);
       cards.forEach(function (c) {
-        var cs = getComputedStyle(c);
+        var cs = getComputedStyle(c), stick = parseFloat(cs.top); /* resolved sticky top: nav + 16px + i * tab */
         top += parseFloat(cs.marginTop) || 0;
-        off.cards.push({ top: top, stick: parseFloat(cs.top) || 88 });
+        off.cards.push({ top: top, stick: isNaN(stick) ? 88 : stick });
         top += c.offsetHeight + (parseFloat(cs.marginBottom) || 0);
       });
     }
@@ -224,10 +262,10 @@
       for (var m = 0; m < meshOn.length; m++) setVar(meshOn[m], "--mx", mx);
     }
 
-    /* 01 catch: scrubbed redaction (desktop pin), only inside the pin range; all tokens on by p ~ .72 */
+    /* 01 catch: scrubbed redaction (desktop pin), only inside the pin range; s = 1 (then tighten) at p = .78 */
     if (catchSec && scenes() && off.catchH) {
       var span = Math.max(1, off.catchH - vh), p = (y - off.catchTop) / span;
-      if (p > -0.05 && p < 1.05) setTicket(clamp((clamp(p, 0, 1) - 0.04) / 0.68, 0, 1), true);
+      if (p > -0.05 && p < 1.05) setTicket(clamp((clamp(p, 0, 1) - 0.02) / 0.76, 0, 1), true);
       else setTicket(p <= -0.05 ? 0 : 1, false);
     }
 
@@ -255,7 +293,7 @@
           var st = off.cards[j].stick, tj = off.cards[j].top - y;
           depth += clamp(1 - (tj - st) / Math.max(1, vh - st), 0, 1);
         }
-        setVar(cards[k], "--s", (1 - depth * 0.05).toFixed(4));
+        setVar(cards[k], "--s", Math.max(0.94, 1 - depth * 0.05).toFixed(4));
       }
     } else if (cards.length) {
       cards.forEach(function (c) { unVar(c, "--s"); });
@@ -268,8 +306,7 @@
     doc.classList.toggle("paused", p);
     toggles.forEach(function (b) {
       b.setAttribute("aria-pressed", p ? "true" : "false");
-      var l = $(".vh", b); if (l) l.textContent = p ? "Play motion" : "Pause motion";
-      b.setAttribute("title", p ? "Play motion" : "Pause motion");
+      b.setAttribute("title", "Pause motion"); /* label stays constant; aria-pressed carries the state */
     });
     if (p && tickAnim) { tickAnim.stop && tickAnim.stop(); tickAnim = null; if (!scenes()) setTicket(1, false); }
     pkSync();
@@ -313,6 +350,7 @@
     }
 
     setTicket(0, false);
+    meterReady = true;
 
     /* below the pin breakpoint, the ticket plays once when it comes into view */
     if (ticket) watch(ticket, function () { if (!scenes()) playTicket(); }, function () {}, { amount: 0.45 });
@@ -388,7 +426,11 @@
       if (Math.abs(r.height - lastH) < 1 && Math.abs(r.width - lastW) < 1) return;
       lastH = r.height; lastW = r.width; clearTimeout(rT); rT = setTimeout(remeasure, 60);
     }).observe(document.body);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(remeasure);
+      /* late faces change card heads and ticket widths: remeasure the deck and --rw */
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { clearTimeout(rT); rT = setTimeout(remeasure, 60); });
+    }
     request();
   }
 
