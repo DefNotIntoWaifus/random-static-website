@@ -59,7 +59,7 @@ function start() {
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){
         vec2 uv=vUv; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y)*0.55;
-        float t=uT*(0.05+0.05*uV);
+        float t=uT*0.012;
         vec2 q=vec2(fbm(p+vec2(0.,t)), fbm(p+vec2(5.2,1.3)-t));
         vec2 r=vec2(fbm(p+3.0*q+vec2(1.7,9.2)+t*1.3), fbm(p+3.0*q+vec2(8.3,2.8)-t));
         float n=fbm(p+3.5*r);
@@ -71,7 +71,7 @@ function start() {
         col+=cyan*0.16*exp(-d*d*5.0) + sapph*0.32*exp(-d*d*1.6);
         float vig=smoothstep(1.25,0.25,distance(uv,vec2(0.5)));
         col*=0.55+0.45*vig;
-        col+=(hash(uv*uRes+fract(uT))-0.5)*0.035;
+        col+=(hash(uv*uRes)-0.5)*0.035;
         gl_FragColor=vec4(col,1.0);
       }`
   });
@@ -311,7 +311,8 @@ function start() {
 
     // background: drift, pool follows the guardian on screen
     bgU.uT.value = t; bgU.uV.value = vel2;
-    bgU.uF.value.set(0.5 + cur[0], 0.5 - cur[1] - 0.02);
+    const fx = 0.5 + cur[0], fy = 0.5 - cur[1] - 0.02, fk = still ? 1 : Math.min(1, dt * 1.2);
+    bgU.uF.value.x += (fx - bgU.uF.value.x) * fk; bgU.uF.value.y += (fy - bgU.uF.value.y) * fk;
 
     renderer.clear();
     renderer.render(bgScene, bgCam);
