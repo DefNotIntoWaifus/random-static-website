@@ -217,12 +217,14 @@ function start() {
 
   // per-frame update: assembly, idle drift, cursor scatter with a spring back
   const ease = x => 1 - Math.pow(1 - x, 3);
-  const inv = new THREE.Matrix4(), ro = new THREE.Vector3(), rd = new THREE.Vector3();
+  const inv = new THREE.Matrix4(), ro = new THREE.Vector3(), ra = new THREE.Vector3(), rb = new THREE.Vector3(), rd = new THREE.Vector3();
   function stepCloud(c, time, dt, still, hit) {
     const { N, pos, tgt, start, delay, phase, speed, off, vel, ring } = c;
     const R = 0.45, R2 = R * R, K = 11, D = 3.6;
     let energy = 0;
-    if (hit) { inv.copy(c.pts.matrixWorld).invert(); ro.copy(hit.origin).applyMatrix4(inv); rd.copy(hit.direction).transformDirection(inv); }
+    // the cursor acts along the whole path it travelled since the last frame (a line, not a dotted trail):
+    // rays from the previous and the current pointer position, as a segment at each particle's depth
+    if (hit) { inv.copy(c.pts.matrixWorld).invert(); ro.copy(hit.origin).applyMatrix4(inv); ra.copy(hit.d0).transformDirection(inv); rb.copy(hit.d1).transformDirection(inv); rd.copy(ra).add(rb).normalize(); }
     for (let i = 0; i < N; i++) {
       const j = i * 3, ph = phase[i] * 6.2831;
       let x, y, z;
@@ -238,8 +240,11 @@ function start() {
         if (k < 1) { const e = k <= 0 ? 0 : ease(k); x = start[j] + (x - start[j]) * e; y = start[j + 1] + (y - start[j + 1]) * e; z = start[j + 2] + (z - start[j + 2]) * e; }
         if (hit) {
           const px = x + off[j], py = y + off[j + 1], pz = z + off[j + 2];
-          const wx = px - ro.x, wy = py - ro.y, wz = pz - ro.z, tt = wx * rd.x + wy * rd.y + wz * rd.z;
-          const qx = wx - rd.x * tt, qy = wy - rd.y * tt, qz = wz - rd.z * tt, d2 = qx * qx + qy * qy + qz * qz;
+          const wx = px - ro.x, wy = py - ro.y, wz = pz - ro.z;
+          const ta = wx * ra.x + wy * ra.y + wz * ra.z, tb = wx * rb.x + wy * rb.y + wz * rb.z;
+          const ax = ra.x * ta, ay = ra.y * ta, az = ra.z * ta, sx = rb.x * tb - ax, sy = rb.y * tb - ay, sz = rb.z * tb - az;
+          const sl = sx * sx + sy * sy + sz * sz, u = sl > 1e-9 ? Math.max(0, Math.min(1, ((wx - ax) * sx + (wy - ay) * sy + (wz - az) * sz) / sl)) : 0;
+          const qx = wx - ax - sx * u, qy = wy - ay - sy * u, qz = wz - az - sz * u, d2 = qx * qx + qy * qy + qz * qz;
           if (d2 < R2) {
             const d = Math.sqrt(d2) + 1e-4, f = (1 - d / R) * (1 - d / R) * 70 * dt;
             // push out from the cursor line, with a little swirl around it
@@ -336,8 +341,9 @@ function start() {
     pointer.tx = (e.clientX / W) * 2 - 1; pointer.ty = (e.clientY / H) * 2 - 1;
     pointer.cx = e.clientX; pointer.cy = e.clientY; pointer.at = performance.now(); kick();
   }, { passive: true });
-  document.documentElement.addEventListener("mouseleave", () => { pointer.at = -1e9; });
-  const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+  addEventListener("pointerdown", e => { pointer.cx = pointer.px = e.clientX; pointer.cy = pointer.py = e.clientY; }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { pointer.at = -1e9; pointer.px = null; });
+  const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); const hitD0 = new THREE.Vector3();
 
   /* ----------------------------------------------------------------- loop */
   let t = 0, last = performance.now(), visible = true, cur = null, prog = 0, lastY = window.scrollY, vel2 = 0, raf = 0;
@@ -375,7 +381,13 @@ function start() {
     // particles: assemble, drift, scatter under the cursor, spring back
     scene.updateMatrixWorld(); camera.updateMatrixWorld();
     let hit = null;
-    if (!still && now - pointer.at < 1500) { ndc.set((pointer.cx / W) * 2 - 1, -(pointer.cy / H) * 2 + 1); ray.setFromCamera(ndc, camera); hit = ray.ray; }
+    if (!still && now - pointer.at < 1500) {
+      if (pointer.px == null) { pointer.px = pointer.cx; pointer.py = pointer.cy; }
+      ndc.set((pointer.px / W) * 2 - 1, -(pointer.py / H) * 2 + 1); ray.setFromCamera(ndc, camera); hitD0.copy(ray.ray.direction);
+      ndc.set((pointer.cx / W) * 2 - 1, -(pointer.cy / H) * 2 + 1); ray.setFromCamera(ndc, camera);
+      hit = { origin: ray.ray.origin, d0: hitD0, d1: ray.ray.direction };
+    }
+    pointer.px = pointer.cx; pointer.py = pointer.cy;
     for (const c of clouds) {
       c.mat.uniforms.uTime.value = t; c.mat.uniforms.uProj.value = projK; c.mat.uniforms.uScale.value = guardian.scale.x;
       stepCloud(c, t, dt, still, hit);
