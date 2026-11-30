@@ -7,6 +7,9 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 const paused = () => root.classList.contains("paused");
+const ES = root.lang === "es";
+const LOC = ES ? "es-ES" : "en-US";
+const pct = v => ES ? v.toFixed(1).replace(".", ",") : v.toFixed(1);
 
 /* ------------------------------------------------------------ smooth scroll */
 let lenis = null;
@@ -24,7 +27,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 
 /* ------------------------------------------------------- pause motion toggle */
 const motionBtn = $("[data-motion]");
-function syncMotion() { const p = paused(); motionBtn.setAttribute("aria-pressed", String(p)); motionBtn.title = "Pause motion"; }
+function syncMotion() { const p = paused(); motionBtn.setAttribute("aria-pressed", String(p)); motionBtn.title = ES ? "Pausar animación" : "Pause motion"; }
 motionBtn.addEventListener("click", () => {
   root.classList.toggle("paused");
   try { localStorage.setItem("tamizio-motion", paused() ? "paused" : "on"); } catch (e) {}
@@ -52,7 +55,7 @@ onView($$(".reveal"), el => el.classList.add("is-in"), { threshold: 0.1 });
 onView($$("[data-count]"), el => {
   if (reduce || paused()) return;
   const end = parseFloat(el.dataset.count); const dec = +(el.dataset.dec || 0); const t0 = performance.now(); const dur = 1400;
-  const fmt = v => v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const fmt = v => v.toLocaleString(LOC, { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const step = now => { const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(end * e); if (p < 1) requestAnimationFrame(step); else el.textContent = fmt(end); };
   requestAnimationFrame(step);
 }, { threshold: 0.6 });
@@ -105,11 +108,12 @@ if (demo) {
   const mode = {}; TYPES.forEach(t => mode[t.k] = t.def);
   const key = Math.random().toString(36).slice(2);
   const hash = s => { let h = 0x811c9dc5; const str = key + s; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
-  const LABEL = { remove: "Remove", pseudo: "Pseudonymise", keep: "Keep" };
+  const LABEL = ES ? { remove: "Eliminar", pseudo: "Seudonimizar", keep: "Conservar" } : { remove: "Remove", pseudo: "Pseudonymise", keep: "Keep" };
+  const NAME_ES = { EMAIL: "email", IBAN: "iban", CUSTOMER_ID: "id cliente", DNI: "dni", NIE: "nie", PHONE: "teléfono", ADDRESS: "dirección", NAME: "nombre" };
   TYPES.forEach(t => {
     const wrap = document.createElement("div"); wrap.className = "rule";
-    const name = document.createElement("span"); name.className = "rule__name"; name.textContent = t.k.replace("_", " ").toLowerCase();
-    const seg = document.createElement("span"); seg.className = "rule__seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", `${name.textContent}: what to do`);
+    const name = document.createElement("span"); name.className = "rule__name"; name.textContent = ES ? NAME_ES[t.k] : t.k.replace("_", " ").toLowerCase();
+    const seg = document.createElement("span"); seg.className = "rule__seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", `${name.textContent}: ${ES ? "qué hacer" : "what to do"}`);
     ["remove", "pseudo", "keep"].forEach(m => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = LABEL[m]; b.setAttribute("aria-pressed", String(mode[t.k] === m));
       b.addEventListener("click", () => { mode[t.k] = m; $$("button", seg).forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); });
@@ -148,10 +152,10 @@ if (calc) {
   const upd = () => {
     const n = +range.value; const d = 1 + Z * Z / n; const c = P + Z * Z / (2 * n); const h = Z * Math.sqrt(P * (1 - P) / n + Z * Z / (4 * n * n));
     const lo = (c - h) / d * 100, hi = (c + h) / d * 100;
-    nOut.textContent = String(n); out.textContent = `${lo.toFixed(1)}–${hi.toFixed(1)}%`;
+    nOut.textContent = String(n); out.textContent = `${pct(lo)}–${pct(hi)}${ES ? "\u00a0%" : "%"}`;
     band.style.left = `${lo / MAXP * 100}%`; band.style.width = `${(hi - lo) / MAXP * 100}%`;
     const h1 = Math.max(1, Math.round(n / 480 * 2)), h2 = Math.max(h1 + 1, Math.round(n / 480 * 4));
-    hrs.textContent = `· about ${h1} to ${h2} hours of labelling`;
+    hrs.textContent = ES ? `· unas ${h1} a ${h2} horas de etiquetado` : `· about ${h1} to ${h2} hours of labelling`;
   };
   range.addEventListener("input", upd); upd();
 }
@@ -165,6 +169,12 @@ if (walk) {
     { x: .27, y: .705, z: 1.65, box: [.06, .625, .43, .165], t: "The same engines and settings on an open English and Spanish set, so you can compare engines." },
     { x: .72, y: .700, z: 1.65, box: [.51, .625, .43, .150], t: "Attachments, other languages and special-category data are listed as not checked, followed by a line for your DPO to sign." }
   ];
+  if (ES) [
+    "El dataset comprobado, su huella digital y los totales: encontrados, eliminados, seudonimizados y conservados.",
+    "Por cada tipo de dato personal, la proporción que se escapó en tu muestra etiquetada, cada una con un intervalo de confianza del 95\u00a0%. Un tipo sin fallos también tiene un límite superior.",
+    "Los mismos motores y ajustes sobre un conjunto abierto en inglés y español, para que puedas compararlos.",
+    "Los adjuntos, otros idiomas y las categorías especiales de datos aparecen como no comprobados, seguidos de una línea para que firme tu DPD."
+  ].forEach((t, i) => FOCUS[i].t = t);
   const RATIO = 1755 / 1240;
   const paper = $("[data-paper]", walk), inner = $("[data-paper-in]", walk), box = $("[data-paper-box]", walk), txt = $("[data-ch-txt]", walk);
   const tabs = $$("[data-ch]", walk);

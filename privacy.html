@@ -7,6 +7,9 @@
 <meta name="description" content="How Tamizio handles personal data from pilot requests and first emails: controller, source, purpose, legal basis, retention, processors and your rights under GDPR Art. 13 and 14.">
 <meta name="theme-color" content="#100e14">
 <link rel="canonical" href="https://tamizio.eu/privacy.html">
+<link rel="alternate" hreflang="en" href="https://tamizio.eu/privacy.html">
+<link rel="alternate" hreflang="es" href="https://tamizio.eu/es/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://tamizio.eu/privacy.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,6 +20,7 @@
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("reduce");
     try { if (localStorage.getItem("tamizio-motion") === "paused") d.classList.add("paused"); } catch (e) {}
   })(document.documentElement);
+    document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-lang]"); if (a && location.hash.length > 1) a.href = a.href.split("#")[0] + location.hash; });
 </script>
 </head>
 <body class="doc-page">
@@ -35,6 +39,7 @@
       <a href="./#pilot">Pilot</a>
     </nav>
     <div class="nav__tools">
+      <nav class="lang" aria-label="Language"><a href="privacy.html" lang="en" hreflang="en" data-lang aria-current="page">EN</a><a href="es/privacy.html" lang="es" hreflang="es" data-lang>ES</a></nav>
       <a class="btn btn--sm btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot</a>
     </div>
   </div>

@@ -7,6 +7,9 @@
 <meta name="description" content="A command-line tool that removes personal data from training sets on your own servers, estimates how much it missed, and gives your DPO a one-page report for the DPIA. Pilots from January 2027.">
 <meta name="theme-color" content="#100e14">
 <link rel="canonical" href="https://tamizio.eu/">
+<link rel="alternate" hreflang="en" href="https://tamizio.eu/">
+<link rel="alternate" hreflang="es" href="https://tamizio.eu/es/">
+<link rel="alternate" hreflang="x-default" href="https://tamizio.eu/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tamizio.eu/">
@@ -24,6 +27,7 @@
     try { if (localStorage.getItem("tamizio-motion") === "paused") d.classList.add("paused"); } catch (e) {}
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("reduce");
   })(document.documentElement);
+    document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-lang]"); if (a && location.hash.length > 1) a.href = a.href.split("#")[0] + location.hash; });
 </script>
 <script type="importmap">
 { "imports": {
@@ -48,6 +52,7 @@
       <a href="#how">Pilot</a>
     </nav>
     <div class="nav__tools">
+      <nav class="lang" aria-label="Language"><a href="./" lang="en" hreflang="en" data-lang aria-current="page">EN</a><a href="es/" lang="es" hreflang="es" data-lang>ES</a></nav>
       <button class="icon-btn" type="button" data-motion aria-pressed="false" title="Pause motion"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="m-pause"><rect x="5" y="4" width="3.4" height="12" rx="1"/><rect x="11.6" y="4" width="3.4" height="12" rx="1"/></g><path class="m-play" d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L7.2 3.5a.8.8 0 0 0-1.2.7z"/></svg><span class="vh">Pause motion</span></button>
       <a class="btn btn--sm btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot</a>
     </div>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tamizio: elimina los datos personales de tus datos de entrenamiento</title>
+<meta name="description" content="Una herramienta de línea de comandos que elimina los datos personales de tus datos de entrenamiento en tus propios servidores, estima cuántos se le han escapado y da a tu DPD un informe de una página para la EIPD. Pilotos desde enero de 2027.">
+<meta name="theme-color" content="#100e14">
+<link rel="canonical" href="https://tamizio.eu/es/">
+<link rel="alternate" hreflang="en" href="https://tamizio.eu/">
+<link rel="alternate" hreflang="es" href="https://tamizio.eu/es/">
+<link rel="alternate" hreflang="x-default" href="https://tamizio.eu/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tamizio.eu/es/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Tamizio: elimina los datos personales de tus datos de entrenamiento">
+<meta property="og:description" content="Elimina los datos personales de tus datos de entrenamiento en tus propios servidores y estima cuántos se le han escapado.">
+<meta property="og:image" content="https://tamizio.eu/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>
+  if (location.hash === "#privacy") location.replace("privacy.html");
+  (function (d) {
+    d.classList.add("js");
+    try { if (localStorage.getItem("tamizio-motion") === "paused") d.classList.add("paused"); } catch (e) {}
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("reduce");
+  })(document.documentElement);
+    document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-lang]"); if (a && location.hash.length > 1) a.href = a.href.split("#")[0] + location.hash; });
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "../assets/vendor/three.module.min.js",
+  "lenis": "../assets/vendor/lenis.mjs"
+} }
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<header class="nav" data-nav>
+  <div class="nav__in">
+    <a class="brand" href="./" aria-label="Tamizio, inicio">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 27 6.6v8.6c0 6.9-4.6 12-11 14.3C9.6 27.2 5 22.1 5 15.2V6.6Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12.6" r="3.3" fill="currentColor"/><path d="M9.8 22.4c.9-3.4 3.3-5.3 6.2-5.3s5.3 1.9 6.2 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Tamizio</span>
+    </a>
+    <nav class="nav__links" aria-label="Principal">
+      <a href="#what">Qué hace</a>
+      <a href="#pack">Informe</a>
+      <a href="#how">Piloto</a>
+    </nav>
+    <div class="nav__tools">
+      <nav class="lang" aria-label="Idioma"><a href="../" lang="en" hreflang="en" data-lang>EN</a><a href="./" lang="es" hreflang="es" data-lang aria-current="page">ES</a></nav>
+      <button class="icon-btn" type="button" data-motion aria-pressed="false" title="Pausar animación"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="m-pause"><rect x="5" y="4" width="3.4" height="12" rx="1"/><rect x="11.6" y="4" width="3.4" height="12" rx="1"/></g><path class="m-play" d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L7.2 3.5a.8.8 0 0 0-1.2.7z"/></svg><span class="vh">Pausar animación</span></button>
+      <a class="btn btn--sm btn--primary" href="https://tally.so/r/8NxWBP">Solicitar un piloto</a>
+    </div>
+  </div>
+</header>
+
+<div class="stage" data-stage>
+  <div class="stage__pin" aria-hidden="true">
+    <div class="stage__fallback" data-fallback>
+      <svg viewBox="0 0 120 140"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9adff"/><stop offset="1" stop-color="#2c2357"/></linearGradient></defs><path d="M60 6 108 22v36c0 32-20 56-48 70C32 114 12 90 12 58V22Z" fill="url(#fg)" stroke="#9a88ff" stroke-width="2"/><circle cx="60" cy="52" r="14" fill="#f2ede4"/><path d="M33 98c4-15 14-24 27-24s23 9 27 24" fill="none" stroke="#f2ede4" stroke-width="9" stroke-linecap="round"/></svg>
+    </div>
+    <canvas class="stage__canvas" data-webgl></canvas>
+  </div>
+
+<main id="main">
+
+<!-- HERO: brand ===================================================== -->
+<section class="sec hero" id="top" data-side="right" aria-labelledby="hero-h">
+  <div class="wrap hero__in">
+    <h1 class="hero__brand" id="hero-h"><span class="hero__word">Tamizio</span><span class="vh">: elimina los datos personales de tus datos de entrenamiento</span></h1>
+    <p class="hero__line reveal">Elimina los datos personales de tus datos de entrenamiento <em>y estima cuántos se le han escapado.</em></p>
+    <p class="hero__sub reveal">Una herramienta de línea de comandos para equipos que hacen fine-tuning de modelos con datos de clientes o de empleados. Funciona en tus propios servidores y genera un informe de una página que puedes adjuntar a tu EIPD.</p>
+    <div class="hero__row reveal">
+      <a class="btn btn--primary" href="#what">Cómo funciona <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- 01 WHAT IT DOES ================================================== -->
+<section class="sec what" id="what" data-side="left" aria-labelledby="what-h">
+  <div class="wrap split">
+    <div class="split__ghost" aria-hidden="true"></div>
+    <div class="split__body">
+      <h2 class="h2" id="what-h" data-words>Los tickets de soporte están llenos de nombres y DNIs.</h2>
+      <div class="prose">
+        <p>Los tickets, las notas del CRM, los chats y las transcripciones de llamadas son de lo mejor que tienes para hacer fine-tuning. También contienen nombres, DNIs, IBANs, teléfonos y direcciones, y cuando un modelo ya se ha entrenado con ellos no hay una forma fiable de sacarlos.</p>
+        <p>Por eso, antes de un fine-tuning, tu delegado de protección de datos (DPD) querrá saber qué se ha eliminado y cuánto se ha escapado. Tamizio te da las dos cifras, y los datos no salen de tus servidores.</p>
+      </div>
+
+      <ol class="steps">
+        <li class="card" style="--tone: var(--iris)">
+          <svg class="card__icon" viewBox="0 0 56 56" aria-hidden="true"><circle cx="6.0" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23.6" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="41.2" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="50.0" cy="6.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="6.0" cy="14.8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="14.8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23.6" cy="14.8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="14.8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="41.2" cy="14.8" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="50.0" cy="14.8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="6.0" cy="23.6" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="23.6" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="23.6" cy="23.6" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="23.6" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="41.2" cy="23.6" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="50.0" cy="23.6" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="6.0" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23.6" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="41.2" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="50.0" cy="32.400000000000006" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="6.0" cy="41.2" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="41.2" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23.6" cy="41.2" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="41.2" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="41.2" cy="41.2" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="50.0" cy="41.2" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="6.0" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="14.8" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23.6" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="32.400000000000006" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="41.2" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="50.0" cy="50.0" r="2.7" fill="currentColor" opacity="0.55"/></svg>
+          <h3>Escanear</h3>
+          <p>Lo ejecutas sobre una versión de un dataset. Unos detectores gratuitos que funcionan en local marcan nombres, emails, teléfonos, documentos de identidad, IBANs y direcciones. Para cada tipo decides si borrarlo, cambiarlo por un seudónimo generado con tu propia clave o dejarlo.</p>
+          <code class="card__code">$ tamizio scan ./tickets</code>
+        </li>
+        <li class="card" style="--tone: var(--mint)">
+          <svg class="card__icon" viewBox="0 0 56 56" aria-hidden="true"><circle cx="4.0" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="8.8" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="13.6" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="18.4" cy="30" r="2.7" fill="currentColor" opacity="1"/><circle cx="23.2" cy="30" r="2.7" fill="currentColor" opacity="1"/><circle cx="28.0" cy="30" r="2.7" fill="currentColor" opacity="1"/><circle cx="32.8" cy="30" r="2.7" fill="currentColor" opacity="1"/><circle cx="37.6" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="42.4" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="47.199999999999996" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="52.0" cy="30" r="2.7" fill="#f2ede4" opacity="0.3"/><circle cx="25.599999999999998" cy="20" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="4.0" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="8.8" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="13.6" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="18.4" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="23.2" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="28.0" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="32.8" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="37.6" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="42.4" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="47.199999999999996" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/><circle cx="52.0" cy="40" r="2.7" fill="#f2ede4" opacity="0.15"/></svg>
+          <h3>Medir</h3>
+          <p>Alguien de tu equipo etiqueta todos los datos personales de una muestra aleatoria de 300 a 500 elementos, algo que lleva unas 2 a 4 horas. Tamizio compara su resultado con esas etiquetas e indica qué parte se le ha escapado, con un intervalo de confianza del 95&nbsp;%.</p>
+          <code class="card__code">missed 6.7% (95% CI 4.8–9.3%)</code>
+        </li>
+        <li class="card" style="--tone: var(--apricot)">
+          <svg class="card__icon" viewBox="0 0 56 56" aria-hidden="true"><circle cx="8" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="13" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="18" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="28" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="33" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="38" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="43" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="48" cy="8" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="8" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="13" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="18" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="28" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="33" cy="18" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="8" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="13" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="18" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="23" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="28" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="33" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="38" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="43" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="48" cy="28" r="2.7" fill="#ff9f70" opacity="1"/><circle cx="8" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="13" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="18" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="28" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="33" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="38" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="43" cy="38" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="8" cy="48" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="13" cy="48" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="18" cy="48" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="23" cy="48" r="2.7" fill="currentColor" opacity="0.55"/><circle cx="28" cy="48" r="2.7" fill="currentColor" opacity="0.55"/></svg>
+          <h3>Informe</h3>
+          <p>Recibes una copia depurada del dataset y un informe de una página para adjuntar a tu evaluación de impacto (EIPD, art. 35 RGPD). Tu DPD lo lee y decide.</p>
+          <code class="card__code">pack.pdf → tu DPD</code>
+        </li>
+      </ol>
+
+      <!-- live demo -->
+      <div class="demo" id="demo" data-demo>
+        <div class="demo__head">
+          <h3 class="h4">Pruébalo con un ticket inventado</h3>
+          <p class="demo__note">Esta demo son unas cuantas expresiones regulares que se ejecutan en tu navegador, y no envía nada. La herramienta real usa modelos de detección entrenados y después mide lo que se les escapa.</p>
+        </div>
+        <div class="demo__grid">
+          <div class="demo__col">
+            <label class="demo__label" for="demo-in">Pega o escribe un ticket ficticio</label>
+            <textarea id="demo-in" class="demo__in" rows="7" spellcheck="false" data-demo-in>Hola, soy Ana Ruiz, cliente CUST-48213. Mi DNI es 12345678Z. Hacedme el reembolso a ES91 2100 0418 4502 0005 1332 o llamadme al +34 600 123 456. If needed, email me at ana.ruiz@example.com. Gracias, Ana</textarea>
+          </div>
+          <div class="demo__col">
+            <p class="demo__label" id="demo-out-l">Lo que entra en el entrenamiento</p>
+            <div class="demo__out" data-demo-out aria-labelledby="demo-out-l" aria-live="polite"></div>
+          </div>
+        </div>
+        <fieldset class="demo__rules">
+          <legend class="demo__label">Qué hacer con cada tipo</legend>
+          <div class="rules" data-demo-rules></div>
+        </fieldset>
+        <dl class="demo__stats">
+          <div><dt>Encontrados</dt><dd data-demo-found>0</dd></div>
+          <div><dt>Eliminados</dt><dd data-demo-removed>0</dd></div>
+          <div><dt>Seudonimizados</dt><dd data-demo-ps>0</dd></div>
+          <div><dt>Conservados</dt><dd data-demo-kept>0</dd></div>
+          <div><dt>Bytes enviados</dt><dd>0</dd></div>
+        </dl>
+      </div>
+
+      <div class="local">
+        <h3 class="h3" data-words>Dónde quedan tus datos</h3>
+        <ul class="facts">
+          <li><div><h4>Se quedan en tus servidores</h4><p>La herramienta no necesita conexión a la red. Se ejecuta junto a los datos y no nos envía nada.</p></div></li>
+          <li><div><h4>La clave de los seudónimos es tuya</h4><p>Un identificador con hash sigue siendo un dato personal mientras alguien tenga la clave, así que la clave se queda contigo.</p></div></li>
+          <!-- FOUNDER: confirm pilot support never involves remote access or screen-sharing data; may we say "we are not your processor"? If not, fall back to: "We never see your data: the tool runs on your machines and sends nothing to us." -->
+          <li><div><h4>Un piloto no necesita contrato de encargo</h4><p>Nunca vemos tus datos, así que un contrato de encargo del tratamiento no tendría nada que cubrir.</p></div></li>
+        </ul>
+        <p class="aside"><strong>Si tratas datos por cuenta de clientes,</strong> puedes dar a cada cliente su propio informe para su EIPD.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 EVIDENCE PACK ================================================= -->
+<section class="sec pack" id="pack" data-side="right" aria-labelledby="pack-h">
+  <div class="wrap split">
+    <div class="split__ghost" aria-hidden="true"></div>
+    <div class="split__body">
+      <h2 class="h2" id="pack-h" data-words>Un informe de una página para tu DPD</h2>
+      <div class="prose">
+        <p>Ninguna herramienta de borrado de datos personales lo detecta todo. El informe muestra cuánto se ha escapado probablemente en cada tipo de dato, con un margen de error, y enumera lo que no se ha comprobado. Abajo hay un ejemplo para un dataset inventado de un servicio de soporte; las cifras son ficticias y solo enseñan el formato. El informe sirve como base para tu EIPD. No certifica el cumplimiento.</p>
+      </div>
+
+      <dl class="figs">
+        <div class="fig" style="--tone: var(--iris); --fill: 60"><dt>datos personales encontrados, en 71.480 de 120.000 registros</dt><dd><span data-count="107056">107.056</span></dd></div>
+        <div class="fig" style="--tone: var(--mint); --fill: 98.9"><dt>de lo encontrado se eliminó o seudonimizó; 1.208 se conservaron por tu regla</dt><dd><span data-count="98.9" data-dec="1">98,9</span>&nbsp;%</dd></div>
+        <div class="fig fig--hot" style="--tone: var(--apricot); --fill: 9.3"><dt>de los datos personales se escapó, según la estimación sobre 480 elementos etiquetados por tu equipo</dt><dd>4,8<span class="rng">–</span>9,3&nbsp;%</dd></div>
+        <div class="fig" style="--tone: var(--apricot); --fill: 10"><dt>datos personales no detectados que se estima que quedan en el dataset (la proporción escapada aplicada a lo encontrado, corregida por un 3,2&nbsp;% de falsos positivos)</dt><dd>5.200<span class="rng">–</span>10.600</dd></div>
+      </dl>
+      <p class="figs__note">Datos de ejemplo, ficticios.</p>
+
+      <div class="panel ci" style="--tone: var(--mint)">
+        <h3 class="h4">Proporción escapada por tipo (IC del 95&nbsp;%)</h3>
+        <ul class="ci__rows" data-ci>
+          <li style="--a:4.1;--p:7;--b:11.6"><span>Nombres</span><i aria-hidden="true"><b></b><s></s></i><em>7&nbsp;%</em></li>
+          <li style="--a:4;--p:7;--b:12"><span>Teléfonos</span><i aria-hidden="true"><b></b><s></s></i><em>7&nbsp;%</em></li>
+          <li style="--a:5.5;--p:9;--b:14.4"><span>DNI/NIE</span><i aria-hidden="true"><b></b><s></s></i><em>9&nbsp;%</em></li>
+          <li style="--a:14.3;--p:21;--b:29.6"><span>Direcciones</span><i aria-hidden="true"><b></b><s></s></i><em>21&nbsp;%</em></li>
+          <li style="--a:0;--p:0;--b:35"><span>IBAN</span><i aria-hidden="true"><b></b><s></s></i><em>0&nbsp;%</em></li>
+          <li class="ci__total" style="--a:4.8;--p:6.7;--b:9.3"><span>Total</span><i aria-hidden="true"><b></b><s></s></i><em>6,7&nbsp;%</em></li>
+        </ul>
+        <p class="ci__foot">IBAN: 0 escapados de 7 etiquetados, lo que todavía deja margen para que se escape hasta un 35&nbsp;%. El informe no da un tipo por limpio solo porque la muestra no tuviera fallos.</p>
+      </div>
+
+      <div class="panel slider" style="--tone: var(--iris)" data-ci-calc>
+        <h3 class="h4">Cuántos elementos etiquetar</h3>
+        <p class="slider__p">La misma tasa de fallo del 6,7&nbsp;%, con distintos tamaños de muestra. Cuantos más elementos etiquetes, más estrecho es el intervalo.</p>
+        <label class="slider__l" for="ci-n">Elementos etiquetados: <output data-ci-n for="ci-n">480</output></label>
+        <input id="ci-n" type="range" min="100" max="1000" step="20" value="480" data-ci-range>
+        <div class="slider__bar" aria-hidden="true"><div class="slider__band" data-ci-band></div><div class="slider__pt"></div></div>
+        <p class="slider__out" aria-live="polite">IC del 95&nbsp;%: <strong data-ci-out>4,8–9,3&nbsp;%</strong> <span data-ci-hours>· unas 2 a 4 horas de etiquetado</span></p>
+      </div>
+
+      <div class="walk" data-walk>
+        <div class="walk__tabs" role="tablist" aria-label="Apartados del informe">
+          <button role="tab" aria-selected="true" data-ch="0"><span>§1–2</span>Qué se encontró y qué se hizo</button>
+          <button role="tab" aria-selected="false" data-ch="1"><span>§3</span>Cuánto se escapó probablemente</button>
+          <button role="tab" aria-selected="false" data-ch="2"><span>§4</span>Recall en un benchmark público</button>
+          <button role="tab" aria-selected="false" data-ch="3"><span>§5–6</span>Qué no se comprobó</button>
+        </div>
+        <div class="walk__body">
+          <p class="walk__txt" data-ch-txt>El dataset comprobado, su huella digital y los totales: encontrados, eliminados, seudonimizados y conservados.</p>
+          <div class="paper" data-paper>
+            <div class="paper__in" data-paper-in>
+              <img src="../assets/sample-evidence-pack.webp" srcset="../assets/sample-evidence-pack-620.webp 620w, ../assets/sample-evidence-pack.webp 1240w" sizes="(max-width: 640px) 90vw, 520px" width="1240" height="1755" alt="Informe de ejemplo, una página A4 en inglés: datos comprobados, cifras resumen, datos personales encontrados y acción tomada por tipo, proporción escapada con intervalos de confianza, recall en un benchmark público y lo que no se comprobó." loading="lazy" decoding="async">
+              <i class="paper__box" data-paper-box></i>
+            </div>
+          </div>
+          <p class="walk__links"><a class="link" href="../assets/sample-evidence-pack.pdf">Abrir el PDF de ejemplo (A4, 1 página, en inglés)</a></p>
+        </div>
+      </div>
+
+      <div class="road" data-road>
+        <h3 class="h3" data-words>Calendario</h3>
+        <ol class="road__list">
+          <li class="is-now"><time>Nov. 2026</time><h4>En desarrollo</h4><p>Estamos construyendo la herramienta de línea de comandos, el método de medición y el formato del informe.</p></li>
+          <li><time>Dic. 2026</time><h4>Benchmark en español</h4><p>Un benchmark público que compara Presidio, GLiNER-PII y OpenAI Privacy Filter con texto en español. Los resultados decidirán qué detectores usa la herramienta.</p></li>
+          <li><time>Ene. 2027</time><h4>Primeros pilotos</h4><p>Un informe sobre un dataset, en las propias máquinas del equipo piloto.</p></li>
+          <li><time>Tras un piloto</time><h4>Repetir en cada versión</h4><p>Cada nueva versión del dataset tiene su propio escaneo, su medición y su informe.</p></li>
+        </ol>
+        <div class="road__line" aria-hidden="true"><i data-road-fill></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 HOW A PILOT WORKS ============================================ -->
+<section class="sec how" id="how" data-side="left" aria-labelledby="how-h">
+  <div class="wrap split">
+    <div class="split__ghost" aria-hidden="true"></div>
+    <div class="split__body">
+      <h2 class="h2" id="how-h" data-words>En qué consiste un piloto</h2>
+      <div class="prose">
+        <p>Un piloto cubre una versión de un dataset y se ejecuta en tus máquinas. Alguien de tu equipo dedica unas 2 a 4 horas a etiquetar una muestra aleatoria para que la herramienta pueda medir lo que se le escapa. Al final, tu DPD recibe el informe de una página para revisarlo.</p>
+      </div>
+    <div class="how__grid">
+      <dl class="terms">
+        <div><dt>Estado</dt><dd>En desarrollo. Los primeros pilotos están previstos a partir de enero de 2027.</dd></div>
+        <div><dt>Tu parte</dt><dd>Etiquetar todos los datos personales de una muestra aleatoria de 300 a 500 elementos. Calculamos de 2 a 4 horas de trabajo.</dd></div>
+        <div><dt>Formatos</dt><dd>La primera versión lee un solo formato de archivo, elegido según lo que usen de verdad los equipos piloto.</dd></div>
+        <div><dt>Detección</dt><dd>Detectores gratuitos que se ejecutan en tus máquinas, elegidos con el benchmark en español.</dd></div>
+        <div><dt>Fuera de la v1</dt><dd>Categorías especiales de datos (art. 9 RGPD); recall medido en idiomas distintos del inglés y el español, por ejemplo el catalán; PDFs e imágenes. El informe los indica como no comprobados.</dd></div>
+        <!-- FOUNDER: add one line of background and a profile link here. -->
+        <!-- FOUNDER: who signs and invoices the pilot? -->
+        <div><dt>Quién está detrás</dt><dd>Andreu Paneque, fundador, en España. Tamizio todavía no es una empresa registrada. <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a></dd></div>
+      </dl>
+
+      <div class="qs">
+        <p class="qs__intro">El formulario pide tu nombre, email de trabajo, empresa y cargo, y después estas siete preguntas. Está en inglés, pero puedes responder en español. Lo aloja Tally, un servicio belga que guarda las respuestas en la UE.</p>
+        <div class="acc" data-acc>
+          <details><summary><span>P1</span>¿Entrenas o haces fine-tuning de modelos con datos personales?</summary><p>¿Qué herramientas o qué pipeline preparan esos datos de entrenamiento?</p></details>
+          <details><summary><span>P2</span>¿De quién son los datos?</summary><p>¿Son de tus propios usuarios o empleados, o de tus clientes?</p></details>
+          <details><summary><span>P3</span>¿Qué haría que lo necesitaras?</summary><p>¿Una petición de tu DPD, un cliente que lo pide, una auditoría?</p></details>
+          <details><summary><span>P4</span>¿Qué haces hoy en su lugar?</summary><p>¿Y cuánto te cuesta en tiempo o en dinero?</p></details>
+          <details><summary><span>P5</span>¿Quién firma la compra?</summary><p>¿Pagarías de 3.000 a 6.000&nbsp;€ por un piloto, y de 8.000 a 15.000&nbsp;€ al año después?</p></details>
+          <details><summary><span>P6</span>¿Cada cuánto lo volverías a ejecutar?</summary><p>Por ejemplo, en cada nueva versión del dataset.</p></details>
+          <details><summary><span>P7</span>¿Lo probarías con tus propios datos?</summary><p>Si es así, ¿con qué dataset y cuántos registros, más o menos?</p></details>
+        </div>
+        <p class="qs__alt">También puedes enviar las respuestas por email a <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</p>
+        <p class="qs__alt">Si solo quieres el benchmark en español, <a class="link" href="mailto:hello@tamizio.eu?subject=Benchmark%20en%20espa%C3%B1ol">escríbenos</a> y te lo enviamos cuando salga.</p>
+        <p class="qs__alt"><a class="link" href="privacy.html">Aviso de privacidad</a></p>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 PILOT ========================================================= -->
+<section class="sec pilot" id="pilot" data-side="center" aria-labelledby="pilot-h">
+  <div class="wrap pilot__in">
+    <div class="pilot__space" aria-hidden="true"></div>
+    <h2 class="h2 h2--c" id="pilot-h" data-words>Precio del piloto</h2>
+
+    <div class="prices">
+      <div class="price price--pilot"><p class="price__k">Piloto</p><p class="price__v">3.000<span class="rng">–</span>6.000&nbsp;€</p><p class="price__d">Un informe sobre una versión de un dataset.</p></div>
+      <div class="price" style="--tone: var(--mint)"><p class="price__k">Después del piloto</p><p class="price__v">8.000<span class="rng">–</span>15.000&nbsp;€<small> al año</small></p><p class="price__d">Lo vuelves a ejecutar en cada nueva versión del dataset.</p></div>
+    </div>
+    <!-- FOUNDER: pricing unit (per dataset/team/company) and VAT. -->
+    <p class="prices__note">Por ahora, los dos rangos son estimaciones. El formulario pregunta cuánto estarías dispuesto a pagar.</p>
+    <p class="promise">Pagas después de haber visto el informe con tus propios datos.</p>
+
+    <a class="mega" href="https://tally.so/r/8NxWBP"><span class="mega__t">Solicitar un piloto</span><svg class="mega__a" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+    <!-- FOUNDER: reply time in working days, and the next step (call / scoping). -->
+    <p class="mega__sub">Respondemos por email, en español o en inglés.</p>
+
+  </div>
+</section>
+
+</main>
+</div><!-- /stage: the guardian stays with the pilot page -->
+
+<footer class="footer">
+  <div class="wrap">
+    <p class="footer__word" aria-hidden="true">Tamizio</p>
+    <div class="footer__row">
+      <p class="footer__tag">El nombre viene de <em>tamiz</em>.</p>
+      <nav class="footer__links" aria-label="Pie de página">
+        <a href="#what">Qué hace</a>
+        <a href="#pack">Informe</a>
+        <a href="#pilot">Piloto</a>
+        <a href="https://tally.so/r/8NxWBP">Solicitar un piloto</a>
+        <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>
+        <a href="privacy.html">Aviso de privacidad</a>
+      </nav>
+    </div>
+    <!-- FOUNDER: exact update date, same on both pages. -->
+    <p class="footer__legal"><span>Tamizio. Andreu Paneque, España.</span><span>Esta web no usa cookies ni analítica. Actualizada en noviembre de 2026.</span></p>
+  </div>
+</footer>
+
+<script type="module" src="../assets/js/scene.js"></script>
+<script type="module" src="../assets/js/app.js"></script>
+</body>
+</html>

@@ -38,6 +38,7 @@ html { font-size: 16px; }
   --iris-deep: #2c2357;
   --apricot: #ff9f70;
   --mint: #7ed9b8;
+  --gold: #e9c46a;
   /* legacy names, mapped to the palette */
   --bg-deep: var(--ink);
   --bg-panel: var(--ink-2);
@@ -103,7 +104,13 @@ p, dd, li { text-wrap: pretty; }
 .icon-btn[data-motion][aria-pressed="true"] .m-play { display: inline; }
 .icon-btn[data-motion][aria-pressed="true"] .m-pause { display: none; }
 @media (max-width: 900px) { .nav__links { display: none; } .nav__tools { margin-left: auto; } }
-@media (max-width: 380px) { .brand span { display: none; } }
+.lang { display: inline-flex; height: 40px; padding: 3px; border: 1px solid var(--border-mid); border-radius: 999px; background: rgba(25, 22, 31, .6); }
+.lang a { display: grid; place-items: center; min-width: 2.4em; padding: 0 .55em; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--text-sub); text-decoration: none; transition: color .2s, background .2s; }
+.lang a:hover { color: var(--text-main); }
+.lang a[aria-current] { background: rgba(154, 136, 255, .18); color: var(--text-main); }
+/* phones: the shield mark stands in for the word so the language switch, pause and CTA fit */
+.brand__mark { flex-shrink: 0; }
+@media (max-width: 520px) { .brand span { display: none; } .nav__in { gap: .8rem; } .nav__tools { gap: .45rem; } .lang a { min-width: 2.1em; padding: 0 .45em; } }
 
 /* ---------- buttons ---------- */
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6em; min-height: 48px; padding: 0 1.4em; border-radius: .55rem; border: 1px solid var(--border-mid); background: var(--ink-2); color: var(--text-main); font-weight: 600; font-size: max(15px, 1rem); text-decoration: none; white-space: nowrap; transition: border-color .25s var(--ease-out), background .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .2s var(--ease-out); }
@@ -152,7 +159,7 @@ main { position: relative; z-index: 1; }
 .hero__brand { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-size: 13rem; line-height: .82; letter-spacing: -.055em; margin: .5rem 0 .4rem -.06em; }
 .hero__word { display: inline-block; color: var(--paper); }
 .hero__line { font-family: var(--display); font-weight: 600; font-stretch: 105%; font-size: 2.4rem; line-height: 1.15; letter-spacing: -.02em; max-width: 24ch; }
-.hero__line em { font-style: normal; color: var(--apricot); }
+.hero__line em { font-style: normal; color: var(--gold); }
 .hero__sub { color: var(--text-sub); max-width: 38rem; font-size: max(16px, 1.15rem); }
 .hero__row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 1.6rem; margin-top: .6rem; }
 .reveal:nth-of-type(2) { transition-delay: .1s; }
