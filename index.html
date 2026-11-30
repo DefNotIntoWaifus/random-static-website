@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tamizio: sift the personal data out before you train</title>
 <meta name="description" content="Tamizio is a command-line tool you run on your own machines before training on personal data. It removes PII, measures what it missed and writes a one-page evidence pack for your DPIA. Pilots from January 2027.">
-<meta name="theme-color" content="#05060a">
+<meta name="theme-color" content="#100e14">
 <link rel="canonical" href="https://tamizio.eu/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -49,18 +49,16 @@
       <a href="#how">Pilot</a>
     </nav>
     <div class="nav__tools">
-      <button class="icon-btn" type="button" data-sound aria-pressed="false" title="Ambient sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor"/><path class="s-on" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="s-off" d="m13.2 7.6 4.6 4.8m0-4.8-4.6 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="vh">Ambient sound</span></button>
       <button class="icon-btn" type="button" data-motion aria-pressed="false" title="Pause motion"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="m-pause"><rect x="5" y="4" width="3.4" height="12" rx="1"/><rect x="11.6" y="4" width="3.4" height="12" rx="1"/></g><path class="m-play" d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L7.2 3.5a.8.8 0 0 0-1.2.7z"/></svg><span class="vh">Pause motion</span></button>
-      <a class="btn btn--sm btn--glow" href="https://tally.so/r/8NxWBP">Request a pilot</a>
+      <a class="btn btn--sm btn--primary" href="https://tally.so/r/8NxWBP">Request a pilot</a>
     </div>
   </div>
-  <div class="nav__progress" aria-hidden="true"><i data-progress></i></div>
 </header>
 
 <div class="stage" data-stage>
   <div class="stage__pin" aria-hidden="true">
     <div class="stage__fallback" data-fallback>
-      <svg viewBox="0 0 120 140"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc9e8"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><path d="M60 6 108 22v36c0 32-20 56-48 70C32 114 12 90 12 58V22Z" fill="url(#fg)" stroke="#38bdf8" stroke-width="2"/><circle cx="60" cy="52" r="14" fill="#e0f7ff"/><path d="M33 98c4-15 14-24 27-24s23 9 27 24" fill="none" stroke="#e0f7ff" stroke-width="9" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 120 140"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9adff"/><stop offset="1" stop-color="#2c2357"/></linearGradient></defs><path d="M60 6 108 22v36c0 32-20 56-48 70C32 114 12 90 12 58V22Z" fill="url(#fg)" stroke="#9a88ff" stroke-width="2"/><circle cx="60" cy="52" r="14" fill="#f2ede4"/><path d="M33 98c4-15 14-24 27-24s23 9 27 24" fill="none" stroke="#f2ede4" stroke-width="9" stroke-linecap="round"/></svg>
     </div>
     <canvas class="stage__canvas" data-webgl></canvas>
   </div>
@@ -70,20 +68,13 @@
 <!-- HERO: brand ===================================================== -->
 <section class="sec hero" id="top" data-side="right" aria-labelledby="hero-h">
   <div class="wrap hero__in">
-    <p class="pill reveal"><span class="pill__dot" aria-hidden="true"></span>In development. First pilots from January 2027.</p>
-    <h1 class="hero__brand" id="hero-h"><span class="hero__word" data-sweep>Tamizio</span><span class="vh">: sift the personal data out before you train</span></h1>
+    <h1 class="hero__brand" id="hero-h"><span class="hero__word">Tamizio</span><span class="vh">: sift the personal data out before you train</span></h1>
     <p class="hero__line reveal">Sift the personal data out of your training sets, <em>and measure what slips through.</em></p>
     <p class="hero__sub reveal">A command-line tool that runs on your own machines, for teams that train or fine-tune models on customer and staff data. It writes a one-page evidence pack for your DPIA.</p>
     <div class="hero__row reveal">
-      <a class="btn btn--glow" href="#what">See how it works <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
-      <ul class="chips" aria-label="Key facts">
-        <li>Runs offline</li>
-        <li>English + Spanish</li>
-        <li>Misses measured</li>
-      </ul>
+      <a class="btn btn--primary" href="#what">See how it works <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
     </div>
   </div>
-  <div class="scroll-cue" aria-hidden="true"><span></span>Scroll</div>
 </section>
 
 <!-- 01 WHAT IT DOES ================================================== -->
@@ -91,7 +82,6 @@
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <p class="eyebrow" data-scramble>01 / What it does</p>
       <h2 class="h2" id="what-h" data-words>Your training data is full of people.</h2>
       <div class="prose">
         <p>Support tickets, CRM notes, chat logs and call transcripts make good training data. They are also full of names, ID numbers, IBANs, phone numbers and home addresses. Once a model has learned from them, you cannot take them back out.</p>
@@ -99,20 +89,17 @@
       </div>
 
       <ol class="steps">
-        <li class="card tilt" data-spot>
-          <span class="card__n">01</span>
+        <li class="card">
           <h3>Scan</h3>
           <p>Point the tool at one version of one dataset. Free detection engines that run locally find names, emails, phone numbers, IDs, IBANs and addresses. Each one is removed, pseudonymised with your key, or kept by your allowlist.</p>
           <code class="card__code">$ tamizio scan ./tickets</code>
         </li>
-        <li class="card tilt" data-spot>
-          <span class="card__n">02</span>
+        <li class="card">
           <h3>Measure</h3>
           <p>Your team marks all PII in a random sample, 300 to 500 items, about 2 to 4 hours of work. The tool checks itself against that sample and reports the share it missed, with a 95% confidence interval.</p>
           <code class="card__code">missed 6.7% (95% CI 4.8–9.3%)</code>
         </li>
-        <li class="card tilt" data-spot>
-          <span class="card__n">03</span>
+        <li class="card">
           <h3>Report</h3>
           <p>You get a redacted copy and a one-page evidence pack: input for your data protection impact assessment (DPIA, GDPR Art. 35). Your DPO reviews it and decides.</p>
           <code class="card__code">pack.pdf → your DPO</code>
@@ -122,7 +109,7 @@
       <!-- live demo -->
       <div class="demo" id="demo" data-demo>
         <div class="demo__head">
-          <p class="eyebrow eyebrow--s">Try the sieve</p>
+          <h3 class="h4">Try the sieve</h3>
           <p class="demo__note">This demo uses simple patterns and runs only in your browser. Nothing is sent anywhere. The real tool uses detection models and then measures what they miss.</p>
         </div>
         <div class="demo__grid">
@@ -151,10 +138,10 @@
       <div class="local">
         <h3 class="h3" data-words>Nothing leaves your machines.</h3>
         <ul class="facts">
-          <li><span class="facts__n">1</span><div><h4>Runs offline</h4><p>The tool needs no network access. It runs on your servers, next to the data, and sends nothing to us.</p></div></li>
-          <li><span class="facts__n">2</span><div><h4>Your keys, your pseudonyms</h4><p>Hashed identifiers are still personal data, so the key that makes them never leaves your side.</p></div></li>
+          <li><div><h4>Runs offline</h4><p>The tool needs no network access. It runs on your servers, next to the data, and sends nothing to us.</p></div></li>
+          <li><div><h4>Your keys, your pseudonyms</h4><p>Hashed identifiers are still personal data, so the key that makes them never leaves your side.</p></div></li>
           <!-- FOUNDER: confirm pilot support never involves remote access or screen-sharing data; may we say "we are not your processor"? If not, fall back to: "We never see your data: the tool runs on your machines and sends nothing to us." -->
-          <li><span class="facts__n">3</span><div><h4>No DPA for the pilot</h4><p>We never see your data, so a pilot needs no data processing agreement.</p></div></li>
+          <li><div><h4>No DPA for the pilot</h4><p>We never see your data, so a pilot needs no data processing agreement.</p></div></li>
         </ul>
         <p class="aside"><strong>For processors.</strong> Process data for clients? Give each client the pack as input for their own DPIA.</p>
       </div>
@@ -163,11 +150,10 @@
 </section>
 
 <!-- 02 EVIDENCE PACK ================================================= -->
-<section class="sec pack" id="pack" data-side="left" aria-labelledby="pack-h">
+<section class="sec pack" id="pack" data-side="right" aria-labelledby="pack-h">
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <p class="eyebrow" data-scramble>02 / The evidence pack</p>
       <h2 class="h2" id="pack-h" data-words>One page: what you know, and what you don’t.</h2>
       <div class="prose">
         <p>Every redaction tool misses something. The pack says how much, per type of data, with an honest margin of error, and lists what was never checked. A sample pack for a fictional helpdesk dataset is below; every number in it is invented to show the format. It is input for your DPIA, not a certificate of compliance.</p>
@@ -181,7 +167,7 @@
       </dl>
       <p class="figs__note">Sample data, fictional.</p>
 
-      <div class="panel ci" data-spot>
+      <div class="panel ci">
         <h3 class="h4">Share missed, per type (95% confidence interval)</h3>
         <ul class="ci__rows" data-ci>
           <li style="--a:4.1;--p:7;--b:11.6"><span>Names</span><i aria-hidden="true"><b></b><s></s></i><em>7%</em></li>
@@ -194,7 +180,7 @@
         <p class="ci__foot">IBAN: 0 missed of 7 labelled, so up to 35% could be missed. A type with zero misses is not called clean.</p>
       </div>
 
-      <div class="panel slider" data-spot data-ci-calc>
+      <div class="panel slider" data-ci-calc>
         <h3 class="h4">Why the labelled sample matters</h3>
         <p class="slider__p">Same miss rate, 6.7%, measured on a different number of labelled items. More labels give a narrower interval.</p>
         <label class="slider__l" for="ci-n">Labelled items: <output data-ci-n for="ci-n">480</output></label>
@@ -241,7 +227,6 @@
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <p class="eyebrow" data-scramble>03 / How a pilot works</p>
       <h2 class="h2" id="how-h" data-words>What a pilot asks of you.</h2>
       <div class="prose">
         <p>A pilot runs on one version of one dataset, on your machines. Your team labels a random sample, about 2 to 4 hours of staff time, so the tool can measure what it missed. At the end your DPO has a one-page pack to review.</p>
@@ -282,7 +267,6 @@
 <section class="sec pilot" id="pilot" data-side="center" aria-labelledby="pilot-h">
   <div class="wrap pilot__in">
     <div class="pilot__space" aria-hidden="true"></div>
-    <p class="eyebrow eyebrow--c" data-scramble>04 / Request a pilot</p>
     <h2 class="h2 h2--c" id="pilot-h" data-words>One pack on one dataset. On your machines.</h2>
 
     <div class="prices">
@@ -293,7 +277,7 @@
     <p class="prices__note">Working estimates, both ranges. The form asks what you would pay.</p>
     <p class="promise">Nothing is paid before the tool has produced a pack on your own data.</p>
 
-    <a class="mega" href="https://tally.so/r/8NxWBP" data-magnet><span class="mega__t">Request a pilot</span><svg class="mega__a" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+    <a class="mega" href="https://tally.so/r/8NxWBP"><span class="mega__t">Request a pilot</span><svg class="mega__a" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
     <!-- FOUNDER: reply time in working days, and the next step (call / scoping). -->
     <p class="mega__sub">We reply by email, in Spanish or English.</p>
 

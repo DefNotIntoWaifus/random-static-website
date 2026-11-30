@@ -1,10 +1,9 @@
 /* Tamizio: page interactions. Smooth scroll (Lenis), reveals, live redaction demo, CI calculator,
-   pack walkthrough, roadmap fill, spotlight/tilt cards, magnetic CTA, ambient sound, pause toggle. */
+   pack walkthrough, roadmap fill, pause toggle. */
 import Lenis from "lenis";
 
 const root = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 const paused = () => root.classList.contains("paused");
@@ -49,19 +48,6 @@ $$("[data-words]").forEach(el => {
 onView($$("[data-words]"), el => el.classList.add("is-in"), { threshold: 0.4 });
 onView($$(".reveal"), el => el.classList.add("is-in"), { threshold: 0.1 });
 
-/* decrypt effect on eyebrows */
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%*/[]";
-onView($$("[data-scramble]"), el => {
-  if (reduce || paused()) return;
-  const final = el.textContent; const len = final.length; const t0 = performance.now(); const dur = 700;
-  const step = now => {
-    const p = Math.min(1, (now - t0) / dur); const n = Math.floor(p * len);
-    el.textContent = final.slice(0, n) + Array.from(final.slice(n), ch => ch === " " ? " " : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join("");
-    if (p < 1) requestAnimationFrame(step); else el.textContent = final;
-  };
-  requestAnimationFrame(step);
-}, { threshold: 0.8 });
-
 /* number tickers */
 onView($$("[data-count]"), el => {
   if (reduce || paused()) return;
@@ -74,39 +60,12 @@ onView($$("[data-count]"), el => {
 /* CI chart bars grow in */
 onView($$(".ci"), el => el.classList.add("is-in"), { threshold: 0.3 });
 
-/* ------------------------------------------------------ spotlight + tilt */
-$$("[data-spot], .card").forEach(el => {
-  el.addEventListener("pointermove", e => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - r.left}px`); el.style.setProperty("--my", `${e.clientY - r.top}px`);
-    if (finePointer && el.classList.contains("tilt") && !reduce && !paused()) {
-      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.setProperty("--ry", `${x * 6}deg`); el.style.setProperty("--rx", `${-y * 6}deg`);
-    }
-  });
-  el.addEventListener("pointerleave", () => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
-});
-const foot = $(".footer__word");
-if (foot) addEventListener("pointermove", e => { const r = foot.getBoundingClientRect(); foot.style.setProperty("--mx", `${e.clientX - r.left}px`); foot.style.setProperty("--my", `${e.clientY - r.top}px`); }, { passive: true });
-
-/* magnetic CTA */
-const mega = $("[data-magnet]");
-if (mega && finePointer) {
-  addEventListener("pointermove", e => {
-    if (reduce || paused()) return;
-    const r = mega.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); const R = Math.max(r.width, 260);
-    const k = d < R ? (1 - d / R) * 0.22 : 0;
-    mega.style.setProperty("--tx", `${dx * k}px`); mega.style.setProperty("--ty", `${dy * k}px`);
-  }, { passive: true });
-}
-
-/* ------------------------------------------------- scroll-linked: progress, road */
-const bar = $("[data-progress]"); const road = $("[data-road]"); const roadFill = $("[data-road-fill]");
+/* ------------------------------------------------- scroll-linked: header, road */
+const road = $("[data-road]"); const roadFill = $("[data-road-fill]");
 const stageEl = $("[data-stage]"); const fb = $("[data-fallback]");
 const navEl = $("[data-nav]"); let navY = window.scrollY;
 function onScroll() {
-  const y = window.scrollY, H = innerHeight, max = document.documentElement.scrollHeight - H;
+  const y = window.scrollY, H = innerHeight;
   // the bar slides away while you scroll down (so it never covers text) and comes back when you scroll up
   if (navEl) {
     if (y < 80 || navEl.contains(document.activeElement)) navEl.classList.remove("nav--hide");
@@ -114,7 +73,6 @@ function onScroll() {
     else if (y < navY - 6) navEl.classList.remove("nav--hide");
     if (Math.abs(y - navY) > 6 || y < 80) navY = y;
   }
-  if (bar) bar.style.setProperty("--p", (max > 0 ? y / max : 0).toFixed(4));
   if (road && roadFill && !reduce) {
     const r = road.getBoundingClientRect(); const f = Math.max(0, Math.min(1, (H * 0.6 - r.top) / r.height));
     roadFill.style.setProperty("--f", f.toFixed(3));
@@ -228,25 +186,6 @@ if (walk) {
   addEventListener("resize", () => show(cur));
   show(0);
 }
-
-/* ------------------------------------------------------- ambient sound */
-const soundBtn = $("[data-sound]");
-let audio = null;
-function startSound() {
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  const ctx = new AC(); const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; lp.Q.value = 0.7; lp.connect(master);
-  [55, 82.4, 110.3, 164.8].forEach((f, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; const g = ctx.createGain(); g.gain.value = [0.5, 0.25, 0.18, 0.08][i]; o.connect(g); g.connect(lp); o.start(); });
-  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-  master.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 2.5);
-  return { ctx, master };
-}
-soundBtn.addEventListener("click", () => {
-  const on = soundBtn.getAttribute("aria-pressed") !== "true";
-  soundBtn.setAttribute("aria-pressed", String(on));
-  if (on) { if (!audio) audio = startSound(); else { audio.ctx.resume(); audio.master.gain.cancelScheduledValues(audio.ctx.currentTime); audio.master.gain.linearRampToValueAtTime(0.06, audio.ctx.currentTime + 1.2); } }
-  else if (audio) { audio.master.gain.cancelScheduledValues(audio.ctx.currentTime); audio.master.gain.linearRampToValueAtTime(0, audio.ctx.currentTime + 0.6); setTimeout(() => audio && audio.ctx.suspend(), 700); }
-});
 
 /* accordion: one open at a time */
 $$("[data-acc] details").forEach(d => d.addEventListener("toggle", () => { if (d.open) $$("[data-acc] details").forEach(o => { if (o !== d) o.open = false; }); }));
