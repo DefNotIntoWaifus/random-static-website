@@ -4,10 +4,10 @@
   "use strict";
   var root = document.documentElement;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var CREAM = "rgb(242,237,227)";
-  var VERM = "#ff4a1c";
-  var ON_VERM = "#070a4d";
-  var BLUE = "#1e2bff";
+  var CREAM = "rgb(238,234,225)";
+  var VERM = "#ff5a1f";
+  var ON_VERM = "#131411";
+  var BLUE = "#131411";
 
   /* ---- global "Pause motion" state (contract §2): event + class, whichever lands first */
   var paused = root.classList.contains("paused");
