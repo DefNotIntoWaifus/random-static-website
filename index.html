@@ -181,7 +181,7 @@
           <div class="ci__r"><span>Addresses</span><span class="ci__track"><i class="ci__bar" style="--l:27.5%;--w:62.5%"></i><i class="ci__pt" style="--l:52.5%"></i></span><b>21%</b></div>
           <div class="ci__r"><span>IBAN</span><span class="ci__track"><i class="ci__bar" style="--l:0%;--w:87.5%"></i><i class="ci__pt" style="--l:0%"></i></span><b>0%</b></div>
           <div class="ci__r ci__r--total"><span>Total</span><span class="ci__track"><i class="ci__bar" style="--l:12%;--w:11.25%"></i><i class="ci__pt" style="--l:16.75%"></i></span><b>6.7%</b></div>
-          <p class="ci__note">Total 6.7% (95% CI 4.8<span class="rng">–</span>9.3%)</p>
+          <p class="ci__note">Total 6.7% (95% CI 4.8<span class="rng">–</span>9.3%)<span class="ci__caveat">IBAN: 0 missed of 7 labelled, so up to 35% could be missed.</span></p>
         </div>
       </article>
       <article class="card card--cream" data-card>
@@ -254,7 +254,7 @@
       <div class="walk__sticky">
         <div class="paper" data-paper>
           <div class="paper__inner" data-paper-inner>
-            <img src="assets/sample-evidence-pack.webp" width="1240" height="1755" loading="lazy" decoding="async" alt="Sample evidence pack, one A4 page with invented numbers: the dataset checked, a summary of 107,056 PII items found with an estimated 4.8 to 9.3 percent missed, a table of PII types with share missed and 95% confidence intervals, recall on an English and Spanish benchmark, a list of what was not checked, and a line for the DPO to sign.">
+            <img src="assets/sample-evidence-pack.webp" srcset="assets/sample-evidence-pack-620.webp 620w, assets/sample-evidence-pack.webp 1240w" sizes="(max-width: 600px) 150vw, 860px" width="1240" height="1755" loading="lazy" decoding="async" alt="Sample evidence pack, one A4 page with invented numbers: the dataset checked, a summary of 107,056 PII items found with an estimated 4.8 to 9.3 percent missed, a table of PII types with share missed and 95% confidence intervals, recall on an English and Spanish benchmark, a list of what was not checked, and a line for the DPO to sign.">
             <span class="paper__box" data-paper-box aria-hidden="true"></span>
           </div>
         </div>
@@ -280,8 +280,9 @@
           <circle class="stamp__ring" cx="100" cy="100" r="94"/>
           <circle class="stamp__ring stamp__ring--in" cx="100" cy="100" r="56"/>
           <g class="stamp__spin"><text><textPath href="#stamp-c" textLength="460">NOTHING PAID BEFORE A PACK ON YOUR DATA ·</textPath></text></g>
-          <text class="stamp__mid" x="100" y="96">€0</text>
-          <text class="stamp__mid2" x="100" y="120">UNTIL THE PACK</text>
+          <text class="stamp__mid" x="100" y="92">€0</text>
+          <text class="stamp__mid2" x="100" y="113">UNTIL YOUR</text>
+          <text class="stamp__mid2" x="100" y="127">PACK EXISTS</text>
         </svg>
       </div>
     </div>

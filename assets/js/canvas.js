@@ -81,14 +81,44 @@
       return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
     }
 
-    /* contract §12: no falling glyph inside these rects (+8px) */
+    /* contract §12: no falling glyph inside these rects (+8px). The headline is masked per text line, so words
+       fall freely through the empty space beside a short line. */
     function measureMasks() {
       masks = [];
       var els = host.querySelectorAll("[data-hero-mask], .tag-line, .hero__h, .hero__lead, .hero__actions, .hero__note");
       for (var m = 0; m < els.length; m++) {
-        var b = rel(els[m]);
+        var b = rel(els[m]), ls = els[m].matches(".hero__h") ? lines(els[m], b) : null;
+        if (ls && ls.length) { for (var l = 0; l < ls.length; l++) masks.push(ls[l]); continue; }
         if (b.w && b.h) masks.push({ x: b.x - 8, y: b.y - 8, w: b.w + 16, h: b.h + 16, el: els[m] });
       }
+    }
+    /* the text line boxes of el (Range rects of its text, plus inline-block highlights), merged per line, +8px,
+       in hero layout coordinates (the transform of the rise-in is taken out, as rel() does) */
+    function lines(el, b) {
+      if (!document.createRange || !document.createTreeWalker) return null;
+      var hr = host.getBoundingClientRect(), eb = el.getBoundingClientRect();
+      var dx = eb.left - hr.left - b.x, dy = eb.top - hr.top - b.y, rs = [], out = [], i, k, n, cr;
+      var walk = document.createTreeWalker(el, 4), range = document.createRange();
+      while ((n = walk.nextNode())) {
+        if (!/\S/.test(n.nodeValue)) continue;
+        range.selectNodeContents(n); cr = range.getClientRects();
+        for (i = 0; i < cr.length; i++) if (cr[i].width && cr[i].height) rs.push(cr[i]);
+      }
+      var hl = el.querySelectorAll(".redact");
+      for (i = 0; i < hl.length; i++) { cr = hl[i].getBoundingClientRect(); if (cr.width) rs.push(cr); }
+      rs.sort(function (p, q) { return p.top - q.top; });
+      for (i = 0; i < rs.length; i++) {
+        var r = rs[i], hit = null;
+        for (k = 0; k < out.length && !hit; k++) {
+          var o = out[k], ov = Math.min(o.b, r.bottom) - Math.max(o.t, r.top);
+          if (ov > 0.5 * Math.min(o.b - o.t, r.height)) hit = o;
+        }
+        if (hit) { hit.l = Math.min(hit.l, r.left); hit.r = Math.max(hit.r, r.right); hit.t = Math.min(hit.t, r.top); hit.b = Math.max(hit.b, r.bottom); }
+        else out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
+      }
+      return out.map(function (o) {
+        return { x: o.l - hr.left - dx - 8, y: o.t - hr.top - dy - 8, w: o.r - o.l + 16, h: o.b - o.t + 16, el: el };
+      });
     }
 
     function resize() {
@@ -117,7 +147,7 @@
     }
 
     /* spawns per second; PII share .3 per draw */
-    function rate() { return small ? 3.4 : Math.max(3.4, W / 1440 * 6.6); }
+    function rate() { return small ? 5.4 : Math.max(3.4, W / 1440 * 6.6); }
 
     /* phones get the shorter raw values, so a caught word's unwiped box fits between resting tags */
     function nextPII() {
@@ -142,16 +172,64 @@
       var text = pii ? p[0] : WORDS[(Math.random() * WORDS.length) | 0];
       var w = measure(text), tw = pii ? measure(p[1], 650) : 0;
       var order = shuffle(Array.apply(null, Array(nL)).map(function (_, i) { return i; }));
-      for (var k = 0; k < order.length; k++) {
+      var ws = pii ? null : walls(null), fb = null, k, x;
+      for (k = 0; k < order.length; k++) {
         var lane = order[k];
-        var x = clamp(lane * LW + (LW - w) / 2 + rnd(-LW * 0.12, LW * 0.12), PADX, Math.max(PADX, W - w - PADX));
+        x = clamp(lane * LW + (LW - w) / 2 + rnd(-LW * 0.12, LW * 0.12), PADX, Math.max(PADX, W - w - PADX));
+        if (ws) { /* a clean word falls where it can pass the tags: the nearest open column within reach of its lane */
+          var g = gate(x, w, y, ws, lane);
+          if (g === null) { if (fb === null && free(lane, x, w, y)) fb = [lane, x]; continue; }
+          x = g;
+        }
         if (!free(lane, x, w, y)) continue;
-        var d = Math.max(0, y - spawnY), v0 = rnd(18, 30);
-        toks.push({ x: x, y: y, vy: Math.min(VMAX, Math.sqrt(v0 * v0 + 2 * G * d)), text: text, tag: pii ? p[1] : "",
-          pii: pii, clean: !pii, w: w, tw: tw, lane: lane, st: 0, t: 0, x0: x, x1: x, y0: y, row: 0, ry: meshY, born: 0 });
-        return toks[toks.length - 1];
+        return add(text, p, w, tw, lane, x, y);
       }
-      return null;
+      return fb ? add(text, p, w, tw, fb[0], fb[1], y) : null; /* no open column: it fades out above the tags */
+    }
+    function add(text, p, w, tw, lane, x, y) {
+      var d = Math.max(0, y - spawnY), v0 = rnd(18, 30);
+      toks.push({ x: x, y: y, vy: Math.min(VMAX, Math.sqrt(v0 * v0 + 2 * G * d)), text: text, tag: p ? p[1] : "",
+        pii: !!p, clean: !p, w: w, tw: tw, lane: lane, st: 0, t: 0, x0: x, x1: x, y0: y, row: 0, ry: meshY, born: 0, fa: 1, fd: -1 });
+      return toks[toks.length - 1];
+    }
+
+    /* the boxes no falling word may touch: caught tags as drawn, over the whole span they slide or settle across,
+       and the slots booked for words still on their way (pad 2px, plus 3px for the mesh sag) */
+    function walls(except) {
+      var out = [];
+      for (var i = 0; i < toks.length; i++) {
+        var o = toks[i];
+        if (o === except || (o.st === 0 && !o.res) || o.row < 0) continue;
+        var wd = (o.st === 0 || box(o).q < 1 ? Math.max(o.w, o.tw) : o.tw) + 14;
+        /* a booked box appears where land() puts it: just under row 1 on the mesh, or at the landing line on row 1 */
+        var ya = o.st === 0 ? (o.row ? landY(1) : o.ry - 4) : Math.min(o.y, o.ry), yb = o.st === 0 ? o.ry : Math.max(o.y, o.ry);
+        var xa = (o.st === 0 ? o.x1 : Math.min(o.x, o.x1)) - 7, xb = (o.st === 0 ? o.x1 : Math.max(o.x, o.x1)) - 7 + wd;
+        out.push({ x0: xa - 2, x1: xb + 2, y0: ya - bh / 2 - 3, y1: yb + bh / 2 + 3 });
+      }
+      return out;
+    }
+    /* vertical room between a falling word and the first wall under it in its columns (0 when touching) */
+    function room(t, ws) {
+      var top = t.y - fs / 2, bot = t.y + fs / 2, d = Infinity;
+      for (var i = 0; i < ws.length; i++) {
+        var q = ws[i];
+        if (t.x - 1 >= q.x1 || q.x0 >= t.x + t.w + 1 || q.y1 <= top) continue;
+        d = Math.min(d, Math.max(0, q.y0 - bot));
+      }
+      return d;
+    }
+    /* the left edge nearest x whose column [x - 6, x + w + 6] misses every wall below y, within reach of the lane */
+    function gate(x, w, y, ws, lane) {
+      var lo = Math.max(PADX, lane * LW - LW * 0.3), hi = Math.min(W - PADX - w, (lane + 1) * LW + LW * 0.3 - w);
+      var cands = [x], best = null, i;
+      for (i = 0; i < ws.length; i++) { cands.push(ws[i].x1 + 7); cands.push(ws[i].x0 - w - 7); }
+      for (var c = 0; c < cands.length; c++) {
+        var cx = cands[c];
+        if (cx < lo || cx > hi || (best !== null && Math.abs(cx - x) >= Math.abs(best - x))) continue;
+        for (i = 0; i < ws.length; i++) if (ws[i].y1 > y - fs && cx - 6 < ws[i].x1 && ws[i].x0 < cx + w + 6) break;
+        if (i === ws.length) best = cx;
+      }
+      return best;
     }
 
     function seed() {
@@ -162,12 +240,14 @@
       for (var i = 0, made = 0; i < n * 6 && made < n; i++) {
         var t = spawn(rnd(spawnY, meshY - band - 24));
         if (t && still && (alpha(t) < 1 || hidden(t, tags))) { toks.pop(); t = null; } /* a still frame: whole, unique, uncovered words */
+        if (t && !still && !t.pii && room(t, walls(t)) < t.vy * 0.12 + 16) { toks.pop(); t = null; } /* not born on a tag */
         if (t && t.pii && !still && t.y > landY(1) - 40) { toks.pop(); t = null; } /* room to book and slide first */
         if (t) made++;
       }
     }
     function hidden(t, tags) {
       for (var i = 0; i < toks.length - 1; i++) if (toks[i].text === t.text) return true;
+      if (room(t, walls(t)) < 24) return true;
       for (var k = 0; k < tags.length; k++) {
         var g = tags[k];
         if (t.x - 4 < g.x + g.tw + 7 && g.x - 7 < t.x + t.w + 4 && Math.abs(t.y - g.y) < (bh + fs) / 2 + 4) return true;
@@ -278,7 +358,7 @@
     /* above the mesh, book a slot: row 0 (on the mesh), then row 1 (stacked); if neither has room within lim,
        the oldest tag in range pinches out and its room is reused. Slide to the slot over 180ms. */
     function book(t) {
-      var w = Math.max(t.w, t.tw) + 14, bx = t.x - 7, lim = Math.max(240, LW * 2);
+      var w = Math.max(t.w, t.tw) + 14, bx = t.x - 7, lim = small ? W : Math.max(240, LW * 2);
       t.res = true;
       var r, x = null, n = 0, i;
       for (i = 0; i < toks.length; i++) if (toks[i].st === 1 || (toks[i].st === 0 && toks[i].res && toks[i] !== t)) n++;
@@ -329,7 +409,7 @@
 
     function writeTally() {
       if (!tally) return;
-      var s = " · " + (catches + seeded) + " caught" + (passed ? " · " + passed + " passed" : "");
+      var s = " · " + (catches + seeded) + " PII caught" + (passed ? " · " + passed + " clean through" : "");
       tally.textContent = s;
       if (s.length !== tallyLen) { tallyLen = s.length; measureMasks(); } /* the note can widen: keep its mask true */
     }
@@ -397,7 +477,7 @@
       for (i = 0; i < toks.length; i++) {
         t = toks[i];
         if (t.st !== 0) continue;
-        a = alpha(t);
+        a = alpha(t) * clamp(t.fa, 0, 1);
         if (a <= 0) continue;
         ctx.clearRect(t.x - 4, t.y - fs / 2 - 3, t.w + 8, fs + 6); /* threads break around the word */
         ctx.globalAlpha = a;
@@ -445,7 +525,7 @@
     function step(dt) {
       acc = Math.min(acc + dt * rate(), 2);
       if (acc >= 1 && spawn(spawnY)) acc -= 1;
-      var bookY = landY(1) - 50;
+      var bookY = landY(1) - 50, ws = walls(null);
       for (var i = toks.length - 1; i >= 0; i--) {
         var t = toks[i];
         t.t += dt;
@@ -453,8 +533,18 @@
           var was = t.y;
           t.vy = Math.min(t.vy + G * dt, VMAX);
           t.y += t.vy * dt;
-          if (t.pii && !t.res && t.y >= bookY) book(t);
+          if (t.pii && !t.res && t.y >= bookY) { book(t); ws = walls(null); }
           slide(t, dt);
+          /* never over a tag: a free word that would touch one within 120ms fades out over those 120ms and is gone;
+             a booked word on its way to the mesh fades behind a stacked tag over 12px and lands unseen */
+          var g = room(t, t.res ? walls(t) : ws);
+          if (t.res) t.fa = clamp(g / 12, 0, 1);
+          else {
+            if (t.fd < 0 && g <= t.vy * 0.12 + 3) t.fd = 0;
+            if (t.fd >= 0) t.fd += dt;
+            t.fa = Math.min(t.fd < 0 ? 1 : 1 - t.fd / 0.12, g / 3);
+            if (t.fd >= 0.12) { toks.splice(i, 1); continue; }
+          }
           if (t.pii && t.res && t.sl >= T_SLIDE && t.y >= landY(t.row)) land(t);
           else if (!t.pii && was < meshY && t.y >= meshY) {
             kicks.push({ x: t.x + t.w / 2, t: now, a: 1.1 });

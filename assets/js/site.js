@@ -60,11 +60,77 @@
   var tokInfo = [], tLines = 1, tLh = 1, tTop = 0, catchPlayed = false, lastS = -1;
   var tickAnim = null, meterReady = false;
   var raws = ticket ? $$(".tok__raw", ticket) : [];
+  /* below the pin breakpoint the ticket tightens by crossfade, not reflow (CLS 0): an aria-hidden copy of the
+     paragraph with the removed/pseudonymised raws stripped sits over the original; only opacity changes */
+  var tightP = null, softOK = false, softT = 0;
+  function buildTightP() {
+    if (tightP || !tp) return;
+    tightP = tp.cloneNode(true);
+    tightP.setAttribute("aria-hidden", "true");
+    tightP.className = "ticket__tight";
+    $$(".vh", tightP).forEach(function (n) { n.parentNode.removeChild(n); });
+    $$("[data-tok]", tightP).forEach(function (t) {
+      t.removeAttribute("data-tok"); t.classList.remove("is-hit"); t.classList.add("is-on");
+      var r = $(".tok__raw", t);
+      if (r && !t.classList.contains("tok--keep")) t.removeChild(r);
+    });
+    var st = tightP.style;
+    st.position = "absolute"; st.margin = "0"; st.opacity = "0"; st.visibility = "hidden";
+    st.pointerEvents = "none"; st.userSelect = "none";
+    ticket.appendChild(tightP);
+  }
+  function placeTightP() {
+    if (!tightP) return;
+    tightP.style.left = tp.offsetLeft + "px"; tightP.style.top = tp.offsetTop + "px"; tightP.style.width = tp.offsetWidth + "px";
+  }
+  /* the box closes up too: the ticket loses d px of height and the wrap gains d px of bottom margin in the
+     same frame, so nothing after it moves (a size change, not a start-position change: no layout shift) */
+  /* the held margin is dropped (collapse) only while the box is wholly below the viewport, where it moves nothing on screen */
+  var shrink = { raf: 0, d: 0, held: false, collapsed: false };
+  function shrinkBox(on, still) {
+    var wrap = ticket.closest(".ticket-wrap");
+    cancelAnimationFrame(shrink.raf); shrink.raf = 0;
+    ticket.style.height = ""; if (wrap) wrap.style.marginBottom = "";
+    if (!wrap || !on) { shrink.d = 0; shrink.held = false; shrink.collapsed = false; return; }
+    var H0 = ticket.offsetHeight, pb = parseFloat(getComputedStyle(ticket).paddingBottom) || 0;
+    var d = Math.floor(H0 - (tightP.offsetTop + tightP.offsetHeight + pb));
+    var mb0 = parseFloat(getComputedStyle(wrap).marginBottom) || 0;
+    shrink.d = d;
+    if (d < 2) { shrink.held = false; return; }
+    var put = function (k) {
+      var q = Math.round(d * k);
+      ticket.style.height = (H0 - q) + "px";
+      wrap.style.marginBottom = shrink.collapsed ? "" : (mb0 + q) + "px";
+    };
+    shrink.held = !shrink.collapsed;
+    if (still) { put(1); return; }
+    var t0 = 0;
+    var step = function (now) {
+      if (!t0) t0 = now;
+      var k = clamp((now - t0) / 550, 0, 1);
+      put(1 - Math.pow(1 - k, 3));
+      shrink.raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    shrink.raf = requestAnimationFrame(step);
+  }
+  function softTight(on, force) {
+    /* on: show the tightened copy (no pin); off: back to the scrubbed original */
+    if (!tightP || (tightP._on === on && !force)) return;
+    var still = force || reduce || paused();
+    tightP._on = on;
+    var tr = still ? "none" : "opacity .45s cubic-bezier(.23,1,.32,1), visibility 0s linear " + (on ? "0s" : ".45s");
+    tp.style.transition = still ? "none" : "opacity .45s cubic-bezier(.23,1,.32,1)"; tightP.style.transition = tr;
+    tightP.style.visibility = on ? "visible" : "hidden";
+    tightP.style.opacity = on ? "1" : "0";
+    tp.style.opacity = on ? "0" : "";
+    shrinkBox(on, still);
+  }
 
   function measureTicket() {
     if (!tp) return;
     /* measure the untightened layout: drop .is-tight and --rw (transitions off), read, then restore */
-    var wasTight = ticket.classList.contains("is-tight");
+    var wasTight = ticket.classList.contains("is-tight"), wasSoft = !!(tightP && tightP._on), wasCollapsed = shrink.collapsed;
+    if (wasSoft) shrinkBox(false);
     raws.forEach(function (r) { r.style.transition = "none"; unVar(r, "--rw"); });
     if (wasTight) ticket.classList.remove("is-tight");
     var wrap = ticket.closest(".ticket-wrap"), grid = wrap && wrap.parentElement;
@@ -91,6 +157,8 @@
     if (wasTight) ticket.classList.add("is-tight");
     void ticket.offsetWidth; /* commit the restored state before transitions come back */
     raws.forEach(function (r) { r.style.transition = ""; });
+    placeTightP();
+    if (wasSoft) { shrink.collapsed = wasCollapsed; softTight(!scenes() && !mq.matches, true); } /* re-fit the closed-up box to the new width, no animation */
     lastS = -1;
   }
 
@@ -107,7 +175,7 @@
   function setTicket(s, showScan) {
     /* s: 0..1 progress of the sieve through the ticket. Writes only what changed. */
     if (!ticket) return;
-    var key = s.toFixed(4) + (showScan ? "s" : "");
+    var key = s.toFixed(4) + (showScan ? "s" : "") + (softOK ? "t" : "");
     if (key === lastS) return; lastS = key;
     /* pos starts below 0 so nothing is hit at s = 0 */
     var pos = s * (tLines + 0.2) - 0.12, c = { rm: 0, ps: 0, keep: 0 };
@@ -125,8 +193,10 @@
     var sc = !!showScan && s > 0 && s < 1;
     if (ticket._sc !== sc) { ticket._sc = sc; ticket.classList.toggle("is-scanning", sc); }
     /* tighten: with every token on (s = 1, pinned scene only), removed/pseudonymised raws collapse */
-    var tight = s >= 1 && scenes();
+    /* below 1024 (no pin) it tightens once the play-once has finished (softOK), as a crossfade */
+    var soft = s >= 1 && softOK && !scenes() && !mq.matches, tight = (s >= 1 && scenes()) || soft;
     if (ticket._ti !== tight) { ticket._ti = tight; ticket.classList.toggle("is-tight", tight); }
+    softTight(soft);
     setMeter(meter.found, String(c.rm + c.ps + c.keep));
     setMeter(meter.rm, String(c.rm));
     setMeter(meter.ps, String(c.ps));
@@ -134,10 +204,16 @@
     if (meterBar) setVar(meterBar, "--p", s.toFixed(4));
   }
 
+  /* fully redacted (no pin): tighten after a 600ms beat, or at once when still (reduce / paused) */
+  function allowTight(delay) {
+    clearTimeout(softT);
+    var go = function () { softOK = true; if (!scenes()) setTicket(1, false); };
+    if (delay) softT = setTimeout(go, delay); else go();
+  }
   function playTicket() {
     if (catchPlayed) return; catchPlayed = true;
-    if (M.animate && !paused() && !reduce) tickAnim = M.animate(0, 1, { duration: 3.6, ease: "linear", onUpdate: function (v) { if (!scenes()) setTicket(v, true); }, onComplete: function () { tickAnim = null; if (!scenes()) setTicket(1, false); } });
-    else setTicket(1, false);
+    if (M.animate && !paused() && !reduce) tickAnim = M.animate(0, 1, { duration: 3.6, ease: "linear", onUpdate: function (v) { if (!scenes()) setTicket(v, true); }, onComplete: function () { tickAnim = null; if (!scenes()) { setTicket(1, false); allowTight(600); } } });
+    else { setTicket(1, false); allowTight(0); }
   }
 
   /* ---------------------------------------------------------------- local */
@@ -148,7 +224,20 @@
   /* packet loop: dataset -> tamizio -> pack (1.4s), on toward the internet, hits the X, springs back, rests */
   var PK = { x0: 92, x1: 362, hit: 465, t1: 1.4, t2: 0.34, t3: 0.9, t4: 0.6 };
   PK.T = PK.t1 + PK.t2 + PK.t3 + PK.t4;
-  var pk = { t: 0, raf: 0, last: 0, inView: false, cx: -1, hitT: 0 };
+  var pk = { t: 0, raf: 0, last: 0, inView: false, cx: -1, hitT: 0, under: null };
+  /* node spans in SVG user units (same space as cx): the node the packet is under gets .is-under */
+  var pkNodes = diagram ? $$(".dg-node", diagram).map(function (g) {
+    var r = $("rect", g), x = r ? parseFloat(r.getAttribute("x")) : NaN, w = r ? parseFloat(r.getAttribute("width")) : NaN;
+    return { el: g, a: x, b: x + w };
+  }).filter(function (n) { return !isNaN(n.a) && !isNaN(n.b); }) : [];
+  function pkUnder(x) {
+    var u = null;
+    if (x !== null) for (var i = 0; i < pkNodes.length; i++) if (x >= pkNodes[i].a && x <= pkNodes[i].b) { u = pkNodes[i].el; break; }
+    if (u === pk.under) return;
+    if (pk.under) pk.under.classList.remove("is-under");
+    if (u) u.classList.add("is-under");
+    pk.under = u;
+  }
   function pkUnhit() { clearTimeout(pk.hitT); pk.hitT = 0; diagram.classList.remove("is-hit"); }
   function pkHit() { clearTimeout(pk.hitT); diagram.classList.add("is-hit"); pk.hitT = setTimeout(pkUnhit, 450); }
   function inOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -172,7 +261,7 @@
     if (t0 < th && t1 >= th) pkHit(); /* impact with the X */
     pk.t = t1 % PK.T;
     var x = packetX(pk.t).toFixed(1);
-    if (x !== pk.cx) { pk.cx = x; packet.setAttribute("cx", x); }
+    if (x !== pk.cx) { pk.cx = x; packet.setAttribute("cx", x); pkUnder(+x); }
     pk.raf = requestAnimationFrame(pkFrame);
   }
   function pkSync() {
@@ -182,7 +271,10 @@
     else if (!run && pk.raf) { cancelAnimationFrame(pk.raf); pk.raf = 0; }
     if (!run) pkUnhit();
     /* is-live while looping, or held still mid-path when paused in view after it has moved */
-    diagram.classList.toggle("is-live", !reduce && (run || (pk.inView && paused() && pk.t > 0)));
+    var live = !reduce && (run || (pk.inView && paused() && pk.t > 0));
+    diagram.classList.toggle("is-live", live);
+    /* the packet is shown only while live: so is the node highlight (held while paused in view) */
+    pkUnder(live ? parseFloat(packet.getAttribute("cx")) : null);
   }
 
   /* ---------------------------------------------------------------- deck */
@@ -221,6 +313,8 @@
     off.grounds = grounds.map(function (g) { var t = absTop(g); return [t, t + g.offsetHeight, g.getAttribute("data-ground")]; });
     off.docH = doc.scrollHeight;
     if (catchSec) { off.catchTop = absTop(catchSec); off.catchH = catchSec.offsetHeight; }
+    var tw = ticket && ticket.closest(".ticket-wrap");
+    off.wrapTop = tw ? absTop(tw) : Infinity;
     if (stretch) off.stretchTop = absTop(stretch);
     if (diagram) { off.diagTop = absTop(diagram); off.diagH = diagram.offsetHeight; }
     /* deck: natural (unstuck) tops, built from the deck top + heights + margins, since sticky skews offsetTop */
@@ -253,6 +347,14 @@
       var top = y < 8;
       if (nav._top !== top) { nav._top = top; nav.classList.toggle("is-top", top); }
       setVar(nav, "--p", clamp(y / Math.max(1, off.docH - vh), 0, 1).toFixed(4));
+    }
+
+    /* closed-up ticket (no pin): once the box is wholly below the viewport, drop its held margin and remeasure */
+    if (shrink.held && !shrink.raf && off.wrapTop > y + vh + 4) {
+      var tw = ticket.closest(".ticket-wrap");
+      shrink.held = false; shrink.collapsed = true;
+      if (tw) tw.style.marginBottom = "";
+      measure(); request(); return;
     }
     if (reduce) return;
 
@@ -308,7 +410,7 @@
       b.setAttribute("aria-pressed", p ? "true" : "false");
       b.setAttribute("title", "Pause motion"); /* label stays constant; aria-pressed carries the state */
     });
-    if (p && tickAnim) { tickAnim.stop && tickAnim.stop(); tickAnim = null; if (!scenes()) setTicket(1, false); }
+    if (p && tickAnim) { tickAnim.stop && tickAnim.stop(); tickAnim = null; if (!scenes()) { setTicket(1, false); allowTight(0); } }
     pkSync();
     if (announce) document.dispatchEvent(new CustomEvent("tamizio:motion", { detail: { paused: p } }));
   }
@@ -316,6 +418,7 @@
   /* ---------------------------------------------------------------- init */
   function init() {
     doc.classList.add("anim");
+    buildTightP();
     measure();
 
     toggles.forEach(function (b) {
@@ -336,7 +439,8 @@
     chapters.forEach(function (c, i) { watch(c, function () { setChapter(i); }, function () {}, { margin: "-48% 0px -48% 0px", amount: 0 }); });
 
     if (reduce) {
-      /* final states at once; no pins, scrubs or loops */
+      /* final states at once; no pins, scrubs or loops (tightened below 1024) */
+      softOK = true;
       setTicket(1, false);
       reveals.forEach(function (el) { el.classList.add("is-in"); });
       plays.forEach(function (el) { el.classList.add("is-play"); });
