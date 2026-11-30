@@ -2,7 +2,6 @@
    lit iris and apricot. It travels between screen sides section by section (camera.setViewOffset), turns and bobs
    with scroll, and stays with the pilot page because its canvas is sticky inside .stage, which ends before the footer. */
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const root = document.documentElement;
 const stage = document.querySelector("[data-stage]");
@@ -29,8 +28,6 @@ function start() {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x100e14, 0.11);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.set(0, 1.2, 4.5);
@@ -79,18 +76,16 @@ function start() {
   });
   bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat));
 
-  /* ----------------------------------------------------------------- lights */
-  const key = new THREE.DirectionalLight(0xfff1e6, 2.0); key.position.set(3, 4, 2); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9a88ff, 2.6); rim.position.set(-3, 2, -2); scene.add(rim);
-  const p1 = new THREE.PointLight(0x9a88ff, 1, 9, 1.6); scene.add(p1);
-  const p2 = new THREE.PointLight(0xff9f70, 1, 9, 1.6); scene.add(p2);
-  scene.add(new THREE.AmbientLight(0x2c2357, 0.7));
-
-  /* ---------------------------------------------------------- the guardian */
+  /* ------------------------------------------- the guardian, built from particles */
+  // A shield with a person on it, and a galaxy-like orbit band, all made of points. On load the points fly in
+  // and settle one by one; at rest each one drifts a little; the cursor scatters the ones it passes through and
+  // a spring pulls them back into shape.
   const guardian = new THREE.Group();
   guardian.position.set(0, 0.5, 0);
   scene.add(guardian);
   const spin = new THREE.Group(); guardian.add(spin);
+  const ringGroup = new THREE.Group(); ringGroup.rotation.x = THREE.MathUtils.degToRad(70); ringGroup.rotation.y = 0.25;
+  guardian.add(ringGroup);
 
   // shield outline: flat top with rounded corners, curved sides to a point
   const S = new THREE.Shape();
@@ -103,25 +98,8 @@ function start() {
   S.bezierCurveTo(-0.42, -0.86, -w, -0.52, -w, 0.12);
   S.lineTo(-w, top - r);
   S.quadraticCurveTo(-w, top, -w + r, top);
-  const DEPTH = 0.18;
-  const shieldGeo = new THREE.ExtrudeGeometry(S, { depth: DEPTH, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 8, curveSegments: 48 });
-  shieldGeo.translate(0, 0, -DEPTH / 2);
-  const cA = new THREE.Color(0x2c2357), cB = new THREE.Color(0x6a58d8);
-  const shieldMat = new THREE.MeshPhysicalMaterial({
-    color: cA.clone(), metalness: 0.55, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.45,
-    envMapIntensity: 0.55, emissive: new THREE.Color(0x9a88ff), emissiveIntensity: 0.1
-  });
-  spin.add(new THREE.Mesh(shieldGeo, shieldMat));
-
-  // inner rim: a thin glowing inset line on both faces
-  const inner = new THREE.Shape(S.getPoints(96).map(v => v.clone().multiplyScalar(0.86)));
-  const innerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(inner.getPoints(96).map(v => new THREE.Vector3(v.x, v.y - 0.02, 0))), new THREE.LineBasicMaterial({ color: 0xc9bfff, transparent: true, opacity: 0.5 }));
-  const lineF = innerLine.clone(); lineF.position.z = DEPTH / 2 + 0.065; spin.add(lineF);
-  const lineB = innerLine.clone(); lineB.position.z = -(DEPTH / 2 + 0.065); spin.add(lineB);
-
-  // the person: head + shoulders, extruded relief, on both faces
-  const personMat = new THREE.MeshPhysicalMaterial({ color: 0xf2ede4, metalness: 0.1, roughness: 0.45, clearcoat: 0.4, emissive: new THREE.Color(0xff9f70), emissiveIntensity: 0.18, envMapIntensity: 0.6 });
-  const head = new THREE.Shape(); head.absarc(0, 0.27, 0.19, 0, Math.PI * 2, false);
+  const rim = S.getSpacedPoints(600);
+  const poly = S.getPoints(60);
   const bust = new THREE.Shape();
   bust.moveTo(-0.42, -0.42);
   bust.bezierCurveTo(-0.4, -0.08, -0.2, 0.03, 0, 0.03);
@@ -129,40 +107,154 @@ function start() {
   bust.quadraticCurveTo(0.42, -0.5, 0.34, -0.5);
   bust.lineTo(-0.34, -0.5);
   bust.quadraticCurveTo(-0.42, -0.5, -0.42, -0.42);
-  const relief = { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 5, curveSegments: 40 };
-  const headGeo = new THREE.ExtrudeGeometry(head, relief), bustGeo = new THREE.ExtrudeGeometry(bust, relief);
-  for (const side of [1, -1]) {
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(headGeo, personMat), new THREE.Mesh(bustGeo, personMat));
-    g.position.z = side * (DEPTH / 2 + 0.05);
-    if (side < 0) g.rotation.y = Math.PI;
-    g.position.y = 0.06;
-    spin.add(g);
+  const bustPoly = bust.getPoints(24);
+  const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const HEAD = { y: 0.37, r: 0.175 };
+  const inPerson = (x, y) => { const yy = y - 0.06; return (x * x + (y - HEAD.y) * (y - HEAD.y) < HEAD.r * HEAD.r) || inPoly(bustPoly, x, yy); };
+  const bustRim = bust.getSpacedPoints(300);
+  const onRim = (k) => { const u = Math.random() * (rim.length - 1); const i = Math.floor(u), f = u - i; const a = rim[i], b = rim[i + 1]; return [(a.x + (b.x - a.x) * f) * k, (a.y + (b.y - a.y) * f) * k]; };
+  const gauss = () => { let u = 0, v = 0; while (u === 0) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  const C = { iris: [0.604, 0.533, 1], lav: [0.8, 0.76, 1], deep: [0.36, 0.29, 0.8], paper: [0.95, 0.93, 0.89], apri: [1, 0.62, 0.44], mint: [0.49, 0.85, 0.72] };
+  const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const FACE = 0.09 + 0.06;   // half depth + bevel, as on the solid shield
+
+  function cloud() { return { tgt: [], col: [], size: [], alpha: [], extra: [] }; }
+  function add(cl, x, y, z, col, size, alpha, extra) { cl.tgt.push(x, y, z); cl.col.push(col[0], col[1], col[2]); cl.size.push(size); cl.alpha.push(alpha); cl.extra.push(extra); }
+
+  // shield + person (local to `spin`)
+  const sh = cloud();
+  for (let i = 0; i < 2200; i++) { const [x, y] = onRim(1); add(sh, x, y, (Math.random() * 2 - 1) * FACE, mix(C.iris, C.lav, Math.random()), 0.02, 0.8, y); }          // side wall
+  for (const s of [1, -1]) {
+    for (let i = 0; i < (s > 0 ? 900 : 500); i++) { const [x, y] = onRim(0.985); add(sh, x, y, s * FACE, C.lav, 0.024, 1, y); }                                     // face edge
+    for (let i = 0; i < (s > 0 ? 650 : 400); i++) { const [x, y] = onRim(0.86); add(sh, x, y - 0.02, s * (FACE + 0.005), C.lav, 0.016, 0.7, y); }                   // inset line
+    let n = 0, need = s > 0 ? 2300 : 1100;
+    while (n < need) {                                                                                                                                                  // face fill
+      const x = (Math.random() * 2 - 1) * w, y = -1.08 + Math.random() * 1.94;
+      if (!inPoly(poly, x, y)) continue;
+      const k = (y + 1.08) / 1.94;
+      add(sh, x, y, s * (FACE + (Math.random() - 0.5) * 0.02), mix(C.deep, C.iris, k * 0.7 + Math.random() * 0.3), 0.018, s > 0 ? 0.5 : 0.25, y); n++;
+    }
+    n = 0; need = s > 0 ? 1700 : 300;
+    const pz = () => s * (FACE + 0.05 + Math.random() * 0.03);
+    while (n < need) {                                                                                                                                                  // the person, in relief
+      const x = (Math.random() * 2 - 1) * 0.44, y = -0.46 + Math.random() * 0.98;
+      if (!inPerson(x, y)) continue;
+      add(sh, x, y, pz(), Math.random() < 0.14 ? C.apri : mix(C.paper, C.lav, Math.random() * 0.3), 0.02, s > 0 ? 0.7 : 0.3, y); n++;
+    }
+    if (s > 0) {                                                                                                                                                        // crisp contour of head and shoulders
+      for (let i = 0; i < 520; i++) { const a = Math.random() * Math.PI * 2; add(sh, Math.cos(a) * HEAD.r, HEAD.y + Math.sin(a) * HEAD.r, pz(), C.paper, 0.022, 1, HEAD.y); }
+      for (let i = 0; i < 700; i++) { const u = Math.random() * (bustRim.length - 1); const q = Math.floor(u), f = u - q; const a = bustRim[q], b = bustRim[q + 1];
+        add(sh, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + 0.06, pz(), C.paper, 0.022, 1, 0); }
+    }
   }
 
-  // privacy ring with beads
-  const ringGroup = new THREE.Group(); ringGroup.rotation.x = THREE.MathUtils.degToRad(70); ringGroup.rotation.y = 0.25;
-  guardian.add(ringGroup);
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0xff9f70, emissive: 0xff9f70, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.4 });
-  ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.011, 12, 200), ringMat));
-  const beadMat = new THREE.MeshBasicMaterial({ color: 0xf2ede4 });
-  const beads = [];
-  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 16), beadMat); beads.push(b); ringGroup.add(b); }
+  // orbit band: a thin bright core, a wider dust lane, a few large stars (local to `ringGroup`)
+  const rg = cloud();
+  for (let i = 0; i < 4600; i++) {
+    const core = Math.random() < 0.6, th = Math.random() * Math.PI * 2;
+    const rr = 1.2 + gauss() * (core ? 0.035 : 0.16), h = gauss() * (core ? 0.018 : 0.06);
+    const star = Math.random() < 0.025;
+    let col = core ? mix(C.lav, C.paper, Math.random()) : mix(C.deep, C.iris, Math.random());
+    if (!core && Math.random() < 0.07) col = C.apri; else if (!core && Math.random() < 0.05) col = C.mint;
+    add(rg, rr, th, h, col, star ? 0.042 : core ? 0.017 : 0.015, star ? 1 : core ? 0.85 : 0.55, th);   // tgt = (radius, angle, height)
+  }
 
-  // halo
+  const pointsMat = (n) => new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uProj: { value: 1 }, uScale: { value: 1 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute vec3 aColor; attribute float aSize; attribute float aAlpha; attribute float aPhase;
+      uniform float uTime, uProj, uScale; varying vec3 vC; varying float vA;
+      void main(){
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float tw = 0.72 + 0.28 * sin(uTime * (1.2 + aPhase * 2.2) + aPhase * 6.2831);
+        gl_PointSize = max(1.0, aSize * uProj * uScale / -mv.z);
+        vC = aColor; vA = aAlpha * tw;
+      }`,
+    fragmentShader: `
+      varying vec3 vC; varying float vA;
+      void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vC, a * a * vA); }`
+  });
+  function build(cl, parent, ring) {
+    const N = cl.size.length;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(N * 3), phase = new Float32Array(N);
+    for (let i = 0; i < N; i++) phase[i] = Math.random();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(new Float32Array(cl.col), 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(new Float32Array(cl.size), 1));
+    geo.setAttribute("aAlpha", new THREE.BufferAttribute(new Float32Array(cl.alpha), 1));
+    geo.setAttribute("aPhase", new THREE.BufferAttribute(phase, 1));
+    const mat = pointsMat(N);
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; parent.add(pts);
+    // assembly order: the shield builds from the top down, the band sweeps round
+    const tgt = new Float32Array(cl.tgt), start = new Float32Array(N * 3), delay = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const u = new THREE.Vector3().randomDirection().multiplyScalar(2.4 + Math.random() * 2.6);
+      start[i * 3] = u.x; start[i * 3 + 1] = u.y; start[i * 3 + 2] = u.z;
+      delay[i] = ring ? 1.3 + (cl.extra[i] / (Math.PI * 2)) * 1.6 + Math.random() * 0.25
+                      : 0.15 + (1 - (cl.extra[i] + 1.08) / 1.94) * 2.2 + Math.random() * 0.35;
+    }
+    const speed = new Float32Array(N);
+    if (ring) for (let i = 0; i < N; i++) { const rr = tgt[i * 3]; speed[i] = 0.12 + 0.22 * Math.pow(1.2 / Math.max(0.6, rr), 3); }
+    return { N, geo, mat, pts, pos, tgt, start, delay, phase, speed, ring, off: new Float32Array(N * 3), vel: new Float32Array(N * 3), awake: true };
+  }
+  const shield = build(sh, spin, false);
+  const band = build(rg, ringGroup, true);
+  const clouds = [shield, band];
+
+  // soft halo behind it
   const haloTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
     const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, "rgba(154,136,255,0.55)"); g.addColorStop(0.3, "rgba(154,136,255,0.18)"); g.addColorStop(0.65, "rgba(44,35,87,0.08)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    g.addColorStop(0, "rgba(154,136,255,0.45)"); g.addColorStop(0.35, "rgba(154,136,255,0.12)"); g.addColorStop(0.7, "rgba(44,35,87,0.05)"); g.addColorStop(1, "rgba(0,0,0,0)");
     x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.35, fog: false }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3, fog: false }));
   halo.scale.set(3.4, 3.4, 1); halo.renderOrder = -1; guardian.add(halo);
 
-  // scan ring on click
-  const scanMat = new THREE.MeshBasicMaterial({ color: 0xff9f70, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-  const scan = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.0, 128), scanMat); guardian.add(scan);
-  let scanT = -1;
+  // per-frame update: assembly, idle drift, cursor scatter with a spring back
+  const ease = x => 1 - Math.pow(1 - x, 3);
+  const inv = new THREE.Matrix4(), ro = new THREE.Vector3(), rd = new THREE.Vector3();
+  function stepCloud(c, time, dt, still, hit) {
+    const { N, pos, tgt, start, delay, phase, speed, off, vel, ring } = c;
+    const R = 0.45, R2 = R * R, K = 11, D = 3.6;
+    let energy = 0;
+    if (hit) { inv.copy(c.pts.matrixWorld).invert(); ro.copy(hit.origin).applyMatrix4(inv); rd.copy(hit.direction).transformDirection(inv); }
+    for (let i = 0; i < N; i++) {
+      const j = i * 3, ph = phase[i] * 6.2831;
+      let x, y, z;
+      if (ring) {
+        const a = tgt[j + 1] + (still ? 0 : time * speed[i]), rr = tgt[j] + (still ? 0 : Math.sin(time * 0.8 + ph) * 0.01);
+        x = Math.cos(a) * rr; y = Math.sin(a) * rr; z = tgt[j + 2];
+      } else {
+        x = tgt[j]; y = tgt[j + 1]; z = tgt[j + 2];
+        if (!still) { x += Math.sin(time * 1.1 + ph) * 0.006; y += Math.sin(time * 0.9 + ph * 1.7) * 0.006; z += Math.sin(time * 1.3 + ph * 2.3) * 0.01; }
+      }
+      if (!still) {
+        const k = (time - delay[i]) / 1.1;
+        if (k < 1) { const e = k <= 0 ? 0 : ease(k); x = start[j] + (x - start[j]) * e; y = start[j + 1] + (y - start[j + 1]) * e; z = start[j + 2] + (z - start[j + 2]) * e; }
+        if (hit) {
+          const px = x + off[j], py = y + off[j + 1], pz = z + off[j + 2];
+          const wx = px - ro.x, wy = py - ro.y, wz = pz - ro.z, tt = wx * rd.x + wy * rd.y + wz * rd.z;
+          const qx = wx - rd.x * tt, qy = wy - rd.y * tt, qz = wz - rd.z * tt, d2 = qx * qx + qy * qy + qz * qz;
+          if (d2 < R2) {
+            const d = Math.sqrt(d2) + 1e-4, f = (1 - d / R) * (1 - d / R) * 70 * dt;
+            // push out from the cursor line, with a little swirl around it
+            vel[j] += (qx / d + (rd.y * qz - rd.z * qy) / d * 0.6) * f;
+            vel[j + 1] += (qy / d + (rd.z * qx - rd.x * qz) / d * 0.6) * f;
+            vel[j + 2] += (qz / d + (rd.x * qy - rd.y * qx) / d * 0.6) * f;
+          }
+        }
+        for (let q = 0; q < 3; q++) { vel[j + q] += (-K * off[j + q] - D * vel[j + q]) * dt; off[j + q] += vel[j + q] * dt; energy += Math.abs(off[j + q]) + Math.abs(vel[j + q]); }
+      } else { off[j] = off[j + 1] = off[j + 2] = 0; vel[j] = vel[j + 1] = vel[j + 2] = 0; }
+      pos[j] = x + off[j]; pos[j + 1] = y + off[j + 1]; pos[j + 2] = z + off[j + 2];
+    }
+    c.geo.attributes.position.needsUpdate = true;
+    return energy;
+  }
 
   /* ------------------------------------------------------------- data motes */
   const N = 420;
@@ -183,13 +275,14 @@ function start() {
   scene.add(motes);
 
   /* ------------------------------------------------------ layout and scroll */
-  let W = 1, H = 1, mobile = false;
+  let W = 1, H = 1, mobile = false, projK = 1;
   const anchors = { what: null, pack: null, how: null, pilot: null };
   function measure() {
     W = window.innerWidth; H = window.innerHeight;
     mobile = W < 641;
     renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
+    projK = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * renderer.getPixelRatio();
     bgU.uRes.value.set(W, H);
     const top = el => el ? el.getBoundingClientRect().top + window.scrollY : 0;
     anchors.what = top(document.getElementById("what"));
@@ -238,24 +331,13 @@ function start() {
   }
 
   /* ---------------------------------------------------------------- input */
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let drag = null, spinV = 0, spinA = 0;
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0, at: -1e9 };
   addEventListener("pointermove", e => {
     pointer.tx = (e.clientX / W) * 2 - 1; pointer.ty = (e.clientY / H) * 2 - 1;
-    if (drag) { const dx = e.clientX - drag.x; drag.x = e.clientX; spinV = dx * 0.006; spinA += spinV; drag.moved += Math.abs(dx); }
+    pointer.cx = e.clientX; pointer.cy = e.clientY; pointer.at = performance.now(); kick();
   }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { pointer.at = -1e9; });
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
-  const hitSphere = new THREE.Sphere(new THREE.Vector3(), 1.1);
-  function hitsGuardian(e) {
-    if (e.target.closest("a, button, input, textarea, select, label, summary, details, .card, .panel, .demo, .price, .terms, .acc, .walk, .figs, .footer, .nav")) return false;
-    ndc.set((e.clientX / W) * 2 - 1, -(e.clientY / H) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    hitSphere.center.copy(guardian.getWorldPosition(new THREE.Vector3())); hitSphere.radius = 1.1 * guardian.scale.x;
-    return ray.ray.intersectsSphere(hitSphere);
-  }
-  addEventListener("pointerdown", e => { if (stage.getBoundingClientRect().bottom < 0) return; if (hitsGuardian(e)) { drag = { x: e.clientX, moved: 0 }; document.body.style.cursor = "grabbing"; } });
-  addEventListener("pointerup", () => { if (drag) { if (drag.moved < 6) scanT = 0; drag = null; document.body.style.cursor = ""; } });
-  addEventListener("pointercancel", () => { drag = null; document.body.style.cursor = ""; });
 
   /* ----------------------------------------------------------------- loop */
   let t = 0, last = performance.now(), visible = true, cur = null, prog = 0, lastY = window.scrollY, vel2 = 0, raf = 0;
@@ -283,35 +365,20 @@ function start() {
     camera.position.set(0, 1.2, 4.5);
     camera.lookAt(0, 0.5, 0);
 
-    // guardian idle + pointer tilt + drag spin
+    // guardian: turns and tilts with scroll and pointer, bobs at rest
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4); pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4);
-    if (!drag) { spinV *= Math.pow(0.04, dt); spinA += spinV; }
-    spin.rotation.y = spinA + Math.sin(prog * Math.PI * 6) * 0.55 + (still ? 0 : Math.sin(t * 0.5) * 0.12) + pointer.x * 0.21;
+    spin.rotation.y = Math.sin(prog * Math.PI * 6) * 0.55 + (still ? 0 : Math.sin(t * 0.5) * 0.12) + pointer.x * 0.21;
     spin.rotation.x = pointer.y * 0.21 + Math.sin(prog * Math.PI * 4) * 0.12 + (still ? 0 : Math.sin(t * 0.7) * 0.04);
     guardian.position.y = 0.5 + (still ? 0 : Math.sin(t * 0.9) * 0.05);
-    ringGroup.rotation.z = t * 0.25;
-    beads.forEach((b, i) => { const a = t * 0.6 + i * (Math.PI * 2 / 3); b.position.set(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0); });
+    halo.material.opacity = 0.26 + (still ? 0 : Math.sin(t * 1.05) * 0.05);
 
-    // liquid metal colour drift + breathing glow
-    const m = (Math.sin(t * Math.PI * 2 / 10) + 1) / 2;
-    shieldMat.color.copy(cA).lerp(cB, 0.15 + m * 0.6);
-    personMat.emissiveIntensity = 0.18 + Math.sin(t * 1.1) * 0.05;
-    halo.material.opacity = 0.32 + Math.sin(t * 1.05) * 0.06;
-
-    // moving light: key orbits every 14 s, rim opposite, points on Lissajous paths
-    const k = t * Math.PI * 2 / 14;
-    key.position.set(Math.cos(k) * 4, 3 + Math.sin(k * 2) * 1.2, Math.sin(k) * 4);
-    rim.position.set(-key.position.x, 2, -key.position.z);
-    p1.position.set(Math.sin(t * 0.37) * 2.6, 0.5 + Math.sin(t * 0.53) * 1.6, Math.cos(t * 0.29) * 2.6);
-    p2.position.set(Math.cos(t * 0.41) * 2.4, 0.5 + Math.cos(t * 0.31) * 1.4, Math.sin(t * 0.47) * 2.4);
-    p1.intensity = 1 + Math.sin(t * Math.PI * 2 / 6) * 0.4;
-    p2.intensity = 1 + Math.cos(t * Math.PI * 2 / 6) * 0.4;
-
-    // scan ring
-    if (scanT >= 0) {
-      scanT += dt * 0.9;
-      scan.quaternion.copy(camera.quaternion); scan.scale.setScalar(0.5 + scanT * 2.4); scanMat.opacity = Math.max(0, 0.85 * (1 - scanT));
-      if (scanT >= 1) { scanT = -1; scanMat.opacity = 0; }
+    // particles: assemble, drift, scatter under the cursor, spring back
+    scene.updateMatrixWorld(); camera.updateMatrixWorld();
+    let hit = null;
+    if (!still && now - pointer.at < 1500) { ndc.set((pointer.cx / W) * 2 - 1, -(pointer.cy / H) * 2 + 1); ray.setFromCamera(ndc, camera); hit = ray.ray; }
+    for (const c of clouds) {
+      c.mat.uniforms.uTime.value = t; c.mat.uniforms.uProj.value = projK; c.mat.uniforms.uScale.value = guardian.scale.x;
+      stepCloud(c, t, dt, still, hit);
     }
 
     // motes: rise, wrap; near the guardian they turn amber ("caught") for a second
@@ -342,7 +409,7 @@ function start() {
 
     if (running()) raf = requestAnimationFrame(frame);
   }
-  function running() { return visible && !document.hidden && (!(reduce || isPaused()) || drag || scanT >= 0); }
+  function running() { return visible && !document.hidden && !(reduce || isPaused()); }
   function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   measure();
@@ -353,7 +420,6 @@ function start() {
   addEventListener("scroll", kick, { passive: true });
   document.addEventListener("visibilitychange", kick);
   new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ["class"] });
-  addEventListener("pointerdown", kick); addEventListener("pointerup", kick);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; kick(); }).observe(canvas.parentElement);
   }
