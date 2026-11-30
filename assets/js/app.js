@@ -104,8 +104,16 @@ if (mega && finePointer) {
 /* ------------------------------------------------- scroll-linked: progress, road */
 const bar = $("[data-progress]"); const road = $("[data-road]"); const roadFill = $("[data-road-fill]");
 const stageEl = $("[data-stage]"); const fb = $("[data-fallback]");
+const navEl = $("[data-nav]"); let navY = window.scrollY;
 function onScroll() {
   const y = window.scrollY, H = innerHeight, max = document.documentElement.scrollHeight - H;
+  // the bar slides away while you scroll down (so it never covers text) and comes back when you scroll up
+  if (navEl) {
+    if (y < 80 || navEl.contains(document.activeElement)) navEl.classList.remove("nav--hide");
+    else if (y > navY + 6) navEl.classList.add("nav--hide");
+    else if (y < navY - 6) navEl.classList.remove("nav--hide");
+    if (Math.abs(y - navY) > 6 || y < 80) navY = y;
+  }
   if (bar) bar.style.setProperty("--p", (max > 0 ? y / max : 0).toFixed(4));
   if (road && roadFill && !reduce) {
     const r = road.getBoundingClientRect(); const f = Math.max(0, Math.min(1, (H * 0.6 - r.top) / r.height));

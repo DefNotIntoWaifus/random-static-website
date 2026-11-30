@@ -258,14 +258,14 @@ function start() {
     const span = Math.max(1, anchors.stageEnd - H);
     const pt = clamp01(y / span);
     prog = still ? pt : prog + (pt - prog) * Math.min(1, dt * 6);
-    const ang = prog * Math.PI * 2;
-    camera.position.set(Math.sin(ang) * 4.5, 1.2 + Math.sin(prog * Math.PI) * 0.8, Math.cos(ang) * 4.5);
+    // camera stays put so the motes, lights and background do not swing while scrolling
+    camera.position.set(0, 1.2, 4.5);
     camera.lookAt(0, 0.5, 0);
 
     // guardian idle + pointer tilt + drag spin
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4); pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4);
     if (!drag) { spinV *= Math.pow(0.04, dt); spinA += spinV; }
-    spin.rotation.y = ang + spinA + (still ? 0 : Math.sin(t * 0.5) * 0.12) + pointer.x * 0.21;
+    spin.rotation.y = spinA + (still ? 0 : Math.sin(t * 0.5) * 0.12) + pointer.x * 0.21;
     spin.rotation.x = pointer.y * 0.21 + (still ? 0 : Math.sin(t * 0.7) * 0.04);
     guardian.position.y = 0.5 + (still ? 0 : Math.sin(t * 0.9) * 0.05);
     ringGroup.rotation.z = t * 0.25;
@@ -283,8 +283,8 @@ function start() {
     rim.position.set(-key.position.x, 2, -key.position.z);
     p1.position.set(Math.sin(t * 0.37) * 2.6, 0.5 + Math.sin(t * 0.53) * 1.6, Math.cos(t * 0.29) * 2.6);
     p2.position.set(Math.cos(t * 0.41) * 2.4, 0.5 + Math.cos(t * 0.31) * 1.4, Math.sin(t * 0.47) * 2.4);
-    p1.intensity = 1 + Math.sin(t * Math.PI * 2 / 6) * 0.4 + vel2 * 0.8;
-    p2.intensity = 1 + Math.cos(t * Math.PI * 2 / 6) * 0.4 + vel2 * 0.8;
+    p1.intensity = 1 + Math.sin(t * Math.PI * 2 / 6) * 0.4;
+    p2.intensity = 1 + Math.cos(t * Math.PI * 2 / 6) * 0.4;
 
     // scan ring
     if (scanT >= 0) {
@@ -298,7 +298,7 @@ function start() {
     if (!still) {
       for (let i = 0; i < N; i++) {
         const j = i * 3;
-        pos[j] += vel[j] * (1 + vel2 * 2); pos[j + 1] += vel[j + 1] * (1 + vel2 * 2); pos[j + 2] += vel[j + 2];
+        pos[j] += vel[j]; pos[j + 1] += vel[j + 1]; pos[j + 2] += vel[j + 2];
         if (pos[j + 1] > 3) { pos[j + 1] = -3; pos[j] = (Math.random() - 0.5) * 6; pos[j + 2] = (Math.random() - 0.5) * 6; caught[i] = 0; }
         tmpV.set(pos[j], pos[j + 1] + 0.5, pos[j + 2]);
         if (caught[i] <= 0 && tmpV.distanceToSquared(gWorld) < 0.49 * guardian.scale.x * guardian.scale.x * 2) caught[i] = 1;

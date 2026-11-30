@@ -75,6 +75,8 @@ p, dd, li { text-wrap: pretty; }
 
 /* ---------- nav ---------- */
 .nav { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--nav-h); background: rgba(5, 6, 10, .72); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid rgba(56, 189, 248, .08); }
+.nav { transition: transform .35s var(--ease-out); }
+.nav.nav--hide { transform: translateY(-100%); }
 .nav__in { height: 100%; display: flex; align-items: center; gap: 1.5rem; padding-inline: var(--gut); max-width: 120rem; margin-inline: auto; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-family: var(--display); font-weight: 800; font-stretch: 115%; font-size: max(17px, 1.35rem); letter-spacing: -.01em; }
 .brand__mark { width: max(24px, 1.9rem); height: auto; color: var(--ice); filter: drop-shadow(0 0 6px rgba(56, 189, 248, .55)); }
