@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tamizio: sift the personal data out before you train</title>
+<title>Tamizio: remove personal data before you train</title>
 <meta name="description" content="Tamizio is a command-line tool you run on your own machines before training on personal data. It removes PII, measures what it missed and writes a one-page evidence pack for your DPIA. Pilots from January 2027.">
 <meta name="theme-color" content="#100e14">
 <link rel="canonical" href="https://tamizio.eu/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tamizio.eu/">
-<meta property="og:title" content="Tamizio: sift the personal data out before you train">
+<meta property="og:title" content="Tamizio: remove personal data before you train">
 <meta property="og:description" content="Runs on your own machines. Removes PII, measures what it missed, writes a one-page evidence pack for your DPIA.">
 <meta property="og:image" content="https://tamizio.eu/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -67,8 +67,8 @@
 <!-- HERO: brand ===================================================== -->
 <section class="sec hero" id="top" data-side="right" aria-labelledby="hero-h">
   <div class="wrap hero__in">
-    <h1 class="hero__brand" id="hero-h"><span class="hero__word">Tamizio</span><span class="vh">: sift the personal data out before you train</span></h1>
-    <p class="hero__line reveal">Sift the personal data out of your training sets, <em>and measure what slips through.</em></p>
+    <h1 class="hero__brand" id="hero-h"><span class="hero__word">Tamizio</span><span class="vh">: remove personal data before you train</span></h1>
+    <p class="hero__line reveal">Remove personal data from your training sets <em>and measure how much was missed.</em></p>
     <p class="hero__sub reveal">A command-line tool that runs on your own machines, for teams that train or fine-tune models on customer and staff data. It writes a one-page evidence pack for your DPIA.</p>
     <div class="hero__row reveal">
       <a class="btn btn--primary" href="#what">See how it works <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
@@ -81,10 +81,10 @@
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <h2 class="h2" id="what-h" data-words>Your training data is full of people.</h2>
+      <h2 class="h2" id="what-h" data-words>Support tickets and chat logs contain personal data.</h2>
       <div class="prose">
-        <p>Support tickets, CRM notes, chat logs and call transcripts make good training data. They are also full of names, ID numbers, IBANs, phone numbers and home addresses. Once a model has learned from them, you cannot take them back out.</p>
-        <p>Before that data goes into a fine-tune, your data protection officer will ask two questions: what did you remove, and how do you know what you missed? Tamizio answers both, on your machines, and puts the answers on one page.</p>
+        <p>Tickets, CRM notes, chat logs and call transcripts contain names, ID numbers, IBANs, phone numbers and home addresses. Once a model has trained on them, you cannot take that data back out of the model.</p>
+        <p>Before a fine-tune, your data protection officer (DPO) can ask what was removed and how much was missed. Tamizio runs on your machines and puts both answers on one page.</p>
       </div>
 
       <ol class="steps">
@@ -112,7 +112,7 @@
       <div class="demo" id="demo" data-demo>
         <div class="demo__head">
           <h3 class="h4">Try the sieve</h3>
-          <p class="demo__note">This demo uses simple patterns and runs only in your browser. Nothing is sent anywhere. The real tool uses detection models and then measures what they miss.</p>
+          <p class="demo__note">This demo matches simple patterns in your browser and sends nothing. The tool itself uses detection models and then measures what they miss.</p>
         </div>
         <div class="demo__grid">
           <div class="demo__col">
@@ -138,14 +138,14 @@
       </div>
 
       <div class="local">
-        <h3 class="h3" data-words>Nothing leaves your machines.</h3>
+        <h3 class="h3" data-words>It runs on your machines</h3>
         <ul class="facts">
-          <li><div><h4>Runs offline</h4><p>The tool needs no network access. It runs on your servers, next to the data, and sends nothing to us.</p></div></li>
-          <li><div><h4>Your keys, your pseudonyms</h4><p>Hashed identifiers are still personal data, so the key that makes them never leaves your side.</p></div></li>
+          <li><div><h4>No network access</h4><p>The tool runs on your servers, next to the data, and sends nothing to us.</p></div></li>
+          <li><div><h4>You keep the key</h4><p>Hashed identifiers are still personal data, so the key used to make them stays with you.</p></div></li>
           <!-- FOUNDER: confirm pilot support never involves remote access or screen-sharing data; may we say "we are not your processor"? If not, fall back to: "We never see your data: the tool runs on your machines and sends nothing to us." -->
           <li><div><h4>No DPA for the pilot</h4><p>We never see your data, so a pilot needs no data processing agreement.</p></div></li>
         </ul>
-        <p class="aside"><strong>For processors.</strong> Process data for clients? Give each client the pack as input for their own DPIA.</p>
+        <p class="aside">If you process data for clients, you can give each client the pack for their own DPIA.</p>
       </div>
     </div>
   </div>
@@ -156,9 +156,9 @@
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <h2 class="h2" id="pack-h" data-words>One page: what you know, and what you don’t.</h2>
+      <h2 class="h2" id="pack-h" data-words>The evidence pack is one page</h2>
       <div class="prose">
-        <p>Every redaction tool misses something. The pack says how much, per type of data, with an honest margin of error, and lists what was never checked. A sample pack for a fictional helpdesk dataset is below; every number in it is invented to show the format. It is input for your DPIA, not a certificate of compliance.</p>
+        <p>Every redaction tool misses some personal data. The pack estimates how much for each type, with a 95% confidence interval, and lists what the tool did not check. Below is a sample pack for a fictional helpdesk dataset, with invented numbers. Your DPO uses the pack as input for the DPIA; it does not certify compliance.</p>
       </div>
 
       <dl class="figs">
@@ -179,12 +179,12 @@
           <li style="--a:0;--p:0;--b:35"><span>IBAN</span><i aria-hidden="true"><b></b><s></s></i><em>0%</em></li>
           <li class="ci__total" style="--a:4.8;--p:6.7;--b:9.3"><span>Total</span><i aria-hidden="true"><b></b><s></s></i><em>6.7%</em></li>
         </ul>
-        <p class="ci__foot">IBAN: 0 missed of 7 labelled, so up to 35% could be missed. A type with zero misses is not called clean.</p>
+        <p class="ci__foot">IBAN: 0 missed of 7 labelled, so up to 35% could be missed. With so few labelled items, a zero says little.</p>
       </div>
 
       <div class="panel slider" style="--tone: var(--iris)" data-ci-calc>
-        <h3 class="h4">Why the labelled sample matters</h3>
-        <p class="slider__p">Same miss rate, 6.7%, measured on a different number of labelled items. More labels give a narrower interval.</p>
+        <h3 class="h4">Sample size and the interval</h3>
+        <p class="slider__p">The miss rate stays at 6.7%. Move the slider to see the interval for a different number of labelled items.</p>
         <label class="slider__l" for="ci-n">Labelled items: <output data-ci-n for="ci-n">480</output></label>
         <input id="ci-n" type="range" min="100" max="1000" step="20" value="480" data-ci-range>
         <div class="slider__bar" aria-hidden="true"><div class="slider__band" data-ci-band></div><div class="slider__pt"></div></div>
@@ -211,7 +211,7 @@
       </div>
 
       <div class="road" data-road>
-        <h3 class="h3" data-words>Where it stands.</h3>
+        <h3 class="h3" data-words>Status and dates</h3>
         <ol class="road__list">
           <li class="is-now"><time>Nov 2026</time><h4>In development</h4><p>The command-line tool, the measurement method and the pack format are being built.</p></li>
           <li><time>Dec 2026</time><h4>Spanish benchmark</h4><p>A public benchmark comparing Presidio, GLiNER-PII and OpenAI Privacy Filter on Spanish text. It decides which engines the tool uses.</p></li>
@@ -229,7 +229,7 @@
   <div class="wrap split">
     <div class="split__ghost" aria-hidden="true"></div>
     <div class="split__body">
-      <h2 class="h2" id="how-h" data-words>What a pilot asks of you.</h2>
+      <h2 class="h2" id="how-h" data-words>What a pilot involves</h2>
       <div class="prose">
         <p>A pilot runs on one version of one dataset, on your machines. Your team labels a random sample, about 2 to 4 hours of staff time, so the tool can measure what it missed. At the end your DPO has a one-page pack to review.</p>
       </div>
@@ -257,8 +257,8 @@
           <details><summary><span>Q7</span>Would you try it on your own data?</summary><p>If yes, which dataset, and roughly how many records?</p></details>
         </div>
         <p class="qs__alt">Prefer email? Send the same answers to <a class="link" href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>.</p>
-        <p class="qs__alt"><strong>Not ready for a pilot?</strong> <a class="link" href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">Email us</a> and we will send you the Spanish benchmark when it is published.</p>
-        <p class="qs__alt"><a class="link" href="privacy.html">Privacy notice for pilot requests</a></p>
+        <p class="qs__alt">For the Spanish benchmark only, <a class="link" href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">email us</a> and we will send it when it is published.</p>
+        <p class="qs__alt"><a class="link" href="privacy.html">Privacy notice</a></p>
       </div>
     </div>
     </div>
@@ -269,15 +269,15 @@
 <section class="sec pilot" id="pilot" data-side="center" aria-labelledby="pilot-h">
   <div class="wrap pilot__in">
     <div class="pilot__space" aria-hidden="true"></div>
-    <h2 class="h2 h2--c" id="pilot-h" data-words>One pack on one dataset. On your machines.</h2>
+    <h2 class="h2 h2--c" id="pilot-h" data-words>Pilot prices</h2>
 
     <div class="prices">
       <div class="price price--pilot"><p class="price__k">Pilot</p><p class="price__v">€3,000<span class="rng">–</span>€6,000</p><p class="price__d">One evidence pack on one version of one dataset.</p></div>
       <div class="price" style="--tone: var(--mint)"><p class="price__k">After the pilot</p><p class="price__v">€8,000<span class="rng">–</span>€15,000<small> a year</small></p><p class="price__d">Re-run it on each new dataset version.</p></div>
     </div>
     <!-- FOUNDER: pricing unit (per dataset/team/company) and VAT. -->
-    <p class="prices__note">Working estimates, both ranges. The form asks what you would pay.</p>
-    <p class="promise">Nothing is paid before the tool has produced a pack on your own data.</p>
+    <p class="prices__note">Both ranges are estimates. The form asks what you would pay.</p>
+    <p class="promise">You pay after the tool has made a pack on your own data.</p>
 
     <a class="mega" href="https://tally.so/r/8NxWBP"><span class="mega__t">Request a pilot</span><svg class="mega__a" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
     <!-- FOUNDER: reply time in working days, and the next step (call / scoping). -->
@@ -293,7 +293,7 @@
   <div class="wrap">
     <p class="footer__word" aria-hidden="true">Tamizio</p>
     <div class="footer__row">
-      <p class="footer__tag">Tamizio, from <em>tamiz</em>: a sieve. Personal data is caught before training, and what slips through is measured.</p>
+      <p class="footer__tag">The name comes from <em>tamiz</em>, Spanish for sieve.</p>
       <nav class="footer__links" aria-label="Footer">
         <a href="#what">What it does</a>
         <a href="#pack">Evidence pack</a>
