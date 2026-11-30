@@ -161,9 +161,9 @@ const walk = $("[data-walk]");
 if (walk) {
   const FOCUS = [
     { x: .50, y: .250, z: 1.12, box: [.06, .205, .87, .115], t: "The dataset checked, its fingerprint, and the totals: found, removed, pseudonymised, kept." },
-    { x: .50, y: .440, z: 1.08, box: [.06, .325, .87, .230], t: "Per PII type, the share missed on your labelled sample, each with a 95% confidence interval. A type with zero misses is not called clean." },
-    { x: .27, y: .705, z: 1.65, box: [.06, .625, .43, .165], t: "The same engines and settings on an open English and Spanish set, so you can compare tools on equal terms." },
-    { x: .72, y: .700, z: 1.65, box: [.51, .625, .43, .150], t: "Attachments, other languages, special-category data: every gap is listed. Then a line for your DPO to sign." }
+    { x: .50, y: .440, z: 1.08, box: [.06, .325, .87, .230], t: "Per PII type, the share missed on your labelled sample, each with a 95% confidence interval. A type with zero misses still gets an upper limit." },
+    { x: .27, y: .705, z: 1.65, box: [.06, .625, .43, .165], t: "The same engines and settings on an open English and Spanish set, so you can compare engines." },
+    { x: .72, y: .700, z: 1.65, box: [.51, .625, .43, .150], t: "Attachments, other languages and special-category data are listed as not checked, followed by a line for your DPO to sign." }
   ];
   const RATIO = 1755 / 1240;
   const paper = $("[data-paper]", walk), inner = $("[data-paper-in]", walk), box = $("[data-paper-box]", walk), txt = $("[data-ch-txt]", walk);
