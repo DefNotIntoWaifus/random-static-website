@@ -27,7 +27,7 @@ function start() {
   renderer.autoClear = false;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x100e14, 0.11);
+  scene.fog = new THREE.FogExp2(0x0b0a0f, 0.11);
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.set(0, 1.2, 4.5);
@@ -57,15 +57,15 @@ function start() {
       void main(){
         vec2 uv=vUv; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y)*0.55;
         float t=uT*0.012;
-        // large, sparse pools of colour on an aubergine-black ground; most of the screen stays dark
+        // large, sparse pools of purple and gold on a black ground; most of the screen stays dark
         vec2 q=vec2(fbm(p*0.6+vec2(0.,t)), fbm(p*0.6+vec2(5.2,1.3)-t));
         float n=fbm(p*0.7+1.1*q);
         float m=fbm(p*0.5+vec2(3.1,7.7)+0.8*q-t*0.7);
-        vec3 ink=vec3(0.063,0.055,0.078), iris=vec3(0.24,0.19,0.52), apri=vec3(0.52,0.26,0.16), mint=vec3(0.18,0.42,0.36);
+        vec3 ink=vec3(0.043,0.039,0.059), iris=vec3(0.24,0.19,0.52), apri=vec3(0.42,0.32,0.11), mint=vec3(0.30,0.29,0.34);
         vec3 col=ink;
         col=mix(col, iris, smoothstep(0.18,0.75,n)*0.55);
-        col=mix(col, apri, smoothstep(0.30,0.85,m)*0.32);
-        col=mix(col, mint, smoothstep(0.55,0.95,q.y)*0.10);
+        col=mix(col, apri, smoothstep(0.30,0.85,m)*0.26);
+        col=mix(col, mint, smoothstep(0.55,0.95,q.y)*0.06);
         vec2 f=vec2(uF.x*asp,uF.y); float d=distance(vec2(uv.x*asp,uv.y), f);
         col+=iris*0.22*exp(-d*d*2.2);
         float vig=smoothstep(1.25,0.25,distance(uv,vec2(0.5)));
@@ -115,7 +115,8 @@ function start() {
   const onRim = (k) => { const u = Math.random() * (rim.length - 1); const i = Math.floor(u), f = u - i; const a = rim[i], b = rim[i + 1]; return [(a.x + (b.x - a.x) * f) * k, (a.y + (b.y - a.y) * f) * k]; };
   const gauss = () => { let u = 0, v = 0; while (u === 0) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
-  const C = { iris: [0.604, 0.533, 1], lav: [0.8, 0.76, 1], deep: [0.36, 0.29, 0.8], paper: [0.95, 0.93, 0.89], apri: [1, 0.62, 0.44], mint: [0.49, 0.85, 0.72] };
+  const C = { iris: [0.604, 0.533, 1], lav: [0.8, 0.76, 1], deep: [0.36, 0.29, 0.8], paper: [0.965, 0.955, 0.935], gold: [0.914, 0.769, 0.416], goldHi: [1, 0.89, 0.62], goldLo: [0.62, 0.47, 0.18] };
+  C.apri = C.gold; C.mint = C.paper;
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const FACE = 0.09 + 0.06;   // half depth + bevel, as on the solid shield
 
@@ -124,9 +125,9 @@ function start() {
 
   // shield + person (local to `spin`)
   const sh = cloud();
-  for (let i = 0; i < 2200; i++) { const [x, y] = onRim(1); add(sh, x, y, (Math.random() * 2 - 1) * FACE, mix(C.iris, C.lav, Math.random()), 0.02, 0.8, y); }          // side wall
+  for (let i = 0; i < 2200; i++) { const [x, y] = onRim(1); add(sh, x, y, (Math.random() * 2 - 1) * FACE, mix(C.goldLo, C.gold, Math.random()), 0.02, 0.8, y); }          // side wall
   for (const s of [1, -1]) {
-    for (let i = 0; i < (s > 0 ? 900 : 500); i++) { const [x, y] = onRim(0.985); add(sh, x, y, s * FACE, C.lav, 0.024, 1, y); }                                     // face edge
+    for (let i = 0; i < (s > 0 ? 900 : 500); i++) { const [x, y] = onRim(0.985); add(sh, x, y, s * FACE, mix(C.gold, C.goldHi, Math.random()), 0.024, 1, y); }                                     // face edge
     for (let i = 0; i < (s > 0 ? 650 : 400); i++) { const [x, y] = onRim(0.86); add(sh, x, y - 0.02, s * (FACE + 0.005), C.lav, 0.016, 0.7, y); }                   // inset line
     let n = 0, need = s > 0 ? 2300 : 1100;
     while (n < need) {                                                                                                                                                  // face fill
@@ -264,7 +265,7 @@ function start() {
   /* ------------------------------------------------------------- data motes */
   const N = 420;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = new Float32Array(N * 3), caught = new Float32Array(N);
-  const ICE = new THREE.Color(0xb9adff), AMB = new THREE.Color(0xff9f70);
+  const ICE = new THREE.Color(0xb9adff), AMB = new THREE.Color(0xe9c46a);
   for (let i = 0; i < N; i++) {
     pos[i * 3] = (Math.random() - 0.5) * 6; pos[i * 3 + 1] = (Math.random() - 0.5) * 6; pos[i * 3 + 2] = (Math.random() - 0.5) * 6;
     vel[i * 3] = (Math.random() - 0.5) * 0.004; vel[i * 3 + 1] = 0.004 + Math.random() * 0.008; vel[i * 3 + 2] = (Math.random() - 0.5) * 0.004;
