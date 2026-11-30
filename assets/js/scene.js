@@ -56,16 +56,17 @@ function start() {
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){
         vec2 uv=vUv; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y)*0.55;
-        float t=uT*0.012;
-        // large, sparse pools of purple and gold on a black ground; most of the screen stays dark
+        float t=uT*0.02;
+        // large, sparse pools of purple and gold on a black ground; the two trade places every ~20 s; most of the screen stays dark
         vec2 q=vec2(fbm(p*0.6+vec2(0.,t)), fbm(p*0.6+vec2(5.2,1.3)-t));
         float n=fbm(p*0.7+1.1*q);
         float m=fbm(p*0.5+vec2(3.1,7.7)+0.8*q-t*0.7);
-        vec3 ink=vec3(0.043,0.039,0.059), iris=vec3(0.24,0.19,0.52), apri=vec3(0.42,0.32,0.11), mint=vec3(0.30,0.29,0.34);
+        vec3 ink=vec3(0.043,0.039,0.059), iris=vec3(0.24,0.19,0.52), gold=vec3(0.70,0.53,0.20), mist=vec3(0.30,0.29,0.34);
+        float cyc=0.5+0.5*sin(uT*0.32+p.x*1.7-p.y*1.1);   // colour cycle that sweeps across the screen
         vec3 col=ink;
-        col=mix(col, iris, smoothstep(0.18,0.75,n)*0.55);
-        col=mix(col, apri, smoothstep(0.30,0.85,m)*0.26);
-        col=mix(col, mint, smoothstep(0.55,0.95,q.y)*0.06);
+        col=mix(col, iris, smoothstep(0.18,0.75,n)*(0.38+0.24*(1.0-cyc)));
+        col=mix(col, gold, smoothstep(0.12,0.62,m)*(0.06+0.34*cyc));
+        col=mix(col, mist, smoothstep(0.55,0.95,q.y)*0.06);
         vec2 f=vec2(uF.x*asp,uF.y); float d=distance(vec2(uv.x*asp,uv.y), f);
         col+=iris*0.22*exp(-d*d*2.2);
         float vig=smoothstep(1.25,0.25,distance(uv,vec2(0.5)));
