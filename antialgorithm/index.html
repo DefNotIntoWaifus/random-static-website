@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamizio: remove personal data from training sets</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Removes personal data from your training sets, then estimates how much it missed. Runs on your own servers.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(../assets/fonts/archivo-latin.woff2) format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(../assets/fonts/archivo-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Inter"; font-weight: 300 700; font-display: swap; src: url(../assets/fonts/inter-latin.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 300 700; font-display: swap; src: url(../assets/fonts/inter-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url(../assets/fonts/geist-mono-latin.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url(../assets/fonts/geist-mono-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+
+/* Four colours. Gold = PII the sieve caught (the good result). White = what passes, and what slipped.
+   Purple = the mesh, links and buttons. Black = the ground. */
+:root {
+  --ink: #0b0a0f; --ink2: #14121b; --line: #2a2636;
+  --paper: #f6f4ef; --mute: #a9a5b4; --dim: #6f6a7d;
+  --iris: #9a88ff; --iris-d: #4a3f8f; --gold: #e9c46a;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --sans: "Inter", system-ui, sans-serif;
+  --disp: "Archivo", "Inter", sans-serif;
+  --gut: clamp(16px, 4vw, 56px);
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); color: var(--paper); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 17px/1.6 var(--sans); background: var(--ink); overflow-x: hidden; }
+a { color: var(--iris); text-underline-offset: 3px; }
+a:hover { color: var(--paper); }
+p { margin: 0 0 1em; max-width: 62ch; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--disp); font-weight: 760; font-stretch: 78%; line-height: .98; letter-spacing: -.01em; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--paper); color: var(--ink); padding: 6px 10px; }
+.mono { font-family: var(--mono); font-size: .86em; }
+.wrap { padding: 0 var(--gut); max-width: 1440px; margin: 0 auto; }
+
+/* woven wire: the divider everywhere on the page is a strip of the sieve */
+.wire { height: 10px; margin: 0; border: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, var(--iris-d) 6px 8px),
+    linear-gradient(var(--iris-d), var(--iris-d)) 0 3px / 100% 1px no-repeat,
+    linear-gradient(var(--iris-d), var(--iris-d)) 0 6px / 100% 1px no-repeat; }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 5; background: var(--ink); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 24px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--paper); text-decoration: none; font: 760 21px/1 var(--disp); font-stretch: 80%; }
+.brand svg { width: 26px; height: 26px; }
+.links { display: flex; gap: 22px; margin-left: 14px; }
+.links a, .lang a { color: var(--mute); text-decoration: none; font-size: 15px; }
+.links a:hover, .lang a:hover, .lang a[aria-current] { color: var(--paper); }
+.tools { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.lang { display: flex; gap: 8px; font-family: var(--mono); }
+.lang a { font-size: 13px; }
+.pause { background: none; border: 0; color: var(--mute); font: 13px var(--mono); cursor: pointer; padding: 4px; }
+.pause:hover { color: var(--paper); }
+.btn { display: inline-block; background: var(--iris); color: var(--ink); text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 3px; font-size: 15px; }
+.btn:hover { background: var(--paper); color: var(--ink); }
+@media (max-width: 760px) { .links, .pause { display: none; } .top .btn { padding: 8px 12px; font-size: 14px; } }
+
+/* hero: the page opens on the sieve itself */
+.hero { position: relative; min-height: calc(100svh - 58px); display: grid; grid-template-rows: 1fr auto; }
+.hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; align-items: stretch; }
+.hero__text { padding: clamp(32px, 7vh, 84px) 0 28px; align-self: start; position: relative; z-index: 1; }
+.hero__kicker { font: 500 13px/1 var(--mono); color: var(--mute); margin-bottom: 28px; }
+.hero h1 { font-size: clamp(40px, 4.9vw, 80px); font-stretch: 70%; font-weight: 800; max-width: 13ch; }
+.hero h1 em { font-style: normal; color: var(--gold); }
+.hero__sub { margin-top: 28px; color: var(--mute); max-width: 46ch; font-size: 18px; }
+.hero__cta { margin-top: 8px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.sieve { position: relative; min-height: 520px; }
+.sieve canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.out { border-top: 1px solid var(--line); padding: 14px 0 18px; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: baseline; }
+.out__k { font: 12px/1.4 var(--mono); color: var(--dim); }
+.out__line { font: 14px/1.5 var(--mono); white-space: nowrap; overflow: hidden; color: var(--mute); display: flex; justify-content: flex-end; }
+.out__line .ph { color: var(--iris); }
+.out__line .slip { color: var(--paper); text-decoration: underline wavy var(--paper); text-underline-offset: 4px; }
+.tally { font: 13px/1.5 var(--mono); color: var(--mute); padding: 0 0 22px; }
+.tally b { color: var(--gold); font-weight: 500; } .tally i { font-style: normal; color: var(--paper); }
+@media (max-width: 900px) {
+  .hero__grid { grid-template-columns: 1fr; }
+  .hero__text { display: contents; }
+  .hero__kicker { order: 1; margin: 30px 0 18px; } .hero h1 { order: 2; font-size: clamp(34px, 9.4vw, 48px); max-width: none; } .sieve { order: 3; min-height: 330px; margin: 0 -8px; } .hero__sub { order: 4; margin-top: 8px; font-size: 17px; } .hero__cta { order: 5; margin-bottom: 26px; }
+  .out { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* sections */
+section { scroll-margin-top: 58px; padding: clamp(64px, 10vw, 140px) 0; }
+.sec-h { font-size: clamp(38px, 5.4vw, 84px); font-stretch: 72%; max-width: 16ch; margin-bottom: 36px; }
+.two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; gap: 28px; } }
+.lead { font-size: 20px; color: var(--paper); }
+.body { color: var(--mute); }
+
+/* a ticket, printed large */
+.ticket { font: 400 clamp(17px, 1.9vw, 26px)/1.55 var(--mono); color: var(--mute); margin: 0; padding: 0; }
+.ticket .p { color: var(--gold); border-bottom: 2px solid var(--gold); }
+.ticket__src { font: 12px var(--mono); color: var(--dim); margin-top: 14px; }
+
+/* scan / measure / report: one ticket, three states, divided by wire */
+.stage { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; padding: 34px 0; align-items: start; }
+.stage h3 { font-size: clamp(34px, 3.6vw, 54px); }
+.stage .cmd { font: 13px var(--mono); color: var(--dim); margin-top: 12px; }
+.stage .state { font: 15px/1.7 var(--mono); color: var(--mute); background: var(--ink2); padding: 18px 20px; border-left: 2px solid var(--line); }
+.state .p { color: var(--gold); } .state .ph { color: var(--iris); } .state .miss { color: var(--paper); text-decoration: underline wavy; text-underline-offset: 4px; }
+.state .note { display: block; margin-top: 10px; color: var(--dim); font-size: 13px; }
+@media (max-width: 900px) { .stage { grid-template-columns: 1fr; gap: 14px; } }
+
+/* demo */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--line); }
+.demo > div { padding: 22px; min-width: 0; }
+.demo > div + div { border-left: 1px solid var(--line); }
+.demo label, .demo .k { display: block; font: 12px var(--mono); color: var(--dim); margin-bottom: 10px; }
+.demo textarea { width: 100%; min-height: 190px; background: transparent; color: var(--paper); border: 0; resize: vertical; font: 15px/1.6 var(--mono); padding: 0; outline: none; }
+.demo textarea:focus-visible { outline: 1px solid var(--iris); outline-offset: 6px; }
+.demo__out { font: 15px/1.6 var(--mono); color: var(--mute); white-space: pre-wrap; word-break: break-word; min-height: 190px; }
+.demo__out .ph { color: var(--iris); } .demo__out .keep { color: var(--paper); }
+.rules { border-top: 1px solid var(--line); grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 26px; font: 13px var(--mono); color: var(--mute); }
+.rules select { background: var(--ink); color: var(--paper); border: 1px solid var(--line); font: 13px var(--mono); padding: 3px 4px; margin-left: 6px; }
+.counts { grid-column: 1 / -1; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 32px; font: 13px var(--mono); color: var(--dim); margin: 0; }
+.counts div { display: flex; gap: 8px; } .counts dd { margin: 0; color: var(--paper); }
+.counts .found dd { color: var(--gold); }
+@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } .demo > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* the boundary of the customer's servers, drawn */
+.bound { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 0; margin-top: 20px; }
+.bound__in { border: 1.5px solid var(--iris); padding: 44px 30px 30px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; position: relative; }
+.bound__in::before { content: "your servers"; position: absolute; top: -9px; left: 22px; background: var(--ink); padding: 0 8px; font: 13px/1 var(--mono); color: var(--iris); }
+.bound__in h4 { font-size: 26px; margin-bottom: 10px; }
+.bound__in p { color: var(--mute); font-size: 16px; }
+.bound__out { align-self: center; display: flex; align-items: center; font: 13px/1.4 var(--mono); color: var(--dim); }
+.bound__out::before { content: ""; width: 44px; border-top: 1.5px dashed var(--dim); margin-right: 12px; flex: none; }
+.bound__out b { display: block; color: var(--paper); font: 760 40px/1 var(--disp); font-stretch: 75%; }
+.bound__foot { color: var(--mute); margin-top: 22px; }
+@media (max-width: 900px) {
+  .bound { grid-template-columns: 1fr; }
+  .bound__in { grid-template-columns: 1fr; gap: 22px; }
+  .bound__out { margin-top: 0; padding: 0 0 0 30px; flex-direction: column; align-items: flex-start; }
+  .bound__out::before { width: 0; height: 36px; border-top: 0; border-left: 1.5px dashed var(--dim); margin: 0 0 10px; }
+}
+
+/* pack: the figures as one sentence set at poster scale */
+.figs { font: 400 clamp(20px, 2.3vw, 32px)/1.45 var(--sans); color: var(--mute); max-width: 1180px; margin: 0 0 18px; }
+.figs b { font: 800 clamp(48px, 7vw, 116px)/.95 var(--disp); font-stretch: 68%; color: var(--paper); letter-spacing: -.02em; }
+.figs b.g { color: var(--gold); }
+.figs p { max-width: none; margin: 0 0 .5em; }
+.small { font-size: 14px; color: var(--dim); }
+.ci { margin-top: 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+.ci h3 { font-size: 30px; margin-bottom: 20px; }
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 46px; gap: 12px; align-items: center; height: 34px; font: 14px var(--mono); color: var(--mute); }
+.bars .tr { position: relative; height: 100%; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%); }
+.bars .tr i { position: absolute; top: 50%; height: 2px; background: var(--paper); left: calc(var(--a) / 40 * 100%); width: calc((var(--b) - var(--a)) / 40 * 100%); transform: translateY(-50%); }
+.bars .tr s { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); left: calc(var(--p) / 40 * 100%); transform: translate(-50%, -50%); }
+.bars .tot { color: var(--paper); border-top: 1px solid var(--line); }
+.axis { display: grid; grid-template-columns: 96px minmax(0, 1fr) 46px; gap: 12px; font: 11px var(--mono); color: var(--dim); }
+.axis span { display: flex; justify-content: space-between; }
+.slider input { width: 100%; accent-color: var(--iris); margin: 16px 0 8px; }
+.slider .big { font: 800 64px/1 var(--disp); font-stretch: 70%; color: var(--paper); margin: 14px 0 6px; }
+.slider .tr { position: relative; height: 26px; margin-top: 12px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%); }
+.slider .tr i { position: absolute; top: 12px; height: 2px; background: var(--paper); }
+@media (max-width: 900px) { .ci { grid-template-columns: 1fr; } }
+.packdoc { margin-top: 72px; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 48px; align-items: start; }
+.packdoc img { width: 100%; height: auto; display: block; background: var(--paper); }
+.packdoc ol { list-style: none; margin: 0 0 22px; padding: 0; }
+.packdoc li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--mute); }
+.packdoc li span { font: 13px var(--mono); color: var(--dim); padding-top: 3px; }
+@media (max-width: 900px) { .packdoc { grid-template-columns: 1fr; } .packdoc img { max-width: 320px; } }
+
+/* timeline */
+.time { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.time li { padding: 22px 22px 0 0; position: relative; }
+.time li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; background: var(--ink); border: 1.5px solid var(--iris); border-radius: 50%; }
+.time li:first-child::before { background: var(--iris); }
+.time .d { font: 13px var(--mono); color: var(--dim); }
+.time h4 { font-size: 28px; margin: 8px 0 10px; }
+.time p { color: var(--mute); font-size: 16px; }
+@media (max-width: 900px) { .time { grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--line); } .time li { padding: 0 0 26px 24px; } .time li::before { top: 4px; left: -5px; } }
+
+/* pilot */
+.facts { margin: 0; }
+.facts div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font: 13px var(--mono); color: var(--dim); padding-top: 3px; }
+.facts dd { margin: 0; color: var(--paper); }
+@media (max-width: 600px) { .facts div { grid-template-columns: 1fr; gap: 4px; } }
+.qs { list-style: none; margin: 18px 0 22px; padding: 0; counter-reset: q; }
+.qs li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.qs b { display: block; font-weight: 600; color: var(--paper); }
+.qs b::before { content: "Q" counter(q) "  "; counter-increment: q; font: 13px var(--mono); color: var(--dim); }
+.qs span { color: var(--mute); }
+.price { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin: 10px 0 30px; }
+.price .k { font: 13px var(--mono); color: var(--dim); margin: 0 0 8px; }
+.price .v { font: 800 clamp(48px, 6.4vw, 100px)/.95 var(--disp); font-stretch: 68%; margin: 0 0 12px; max-width: none; }
+.price .v small { font: 400 18px var(--sans); color: var(--mute); }
+.price .d { color: var(--mute); }
+@media (max-width: 700px) { .price { grid-template-columns: 1fr; gap: 24px; } }
+.final { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 34px; }
+.final .btn { font-size: 18px; padding: 14px 22px; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--dim); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; }
+footer .wm { font: 800 56px/1 var(--disp); font-stretch: 70%; color: var(--gold); }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+footer nav a { color: var(--mute); text-decoration: none; } footer nav a:hover { color: var(--paper); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Tamizio, home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="rim"><circle cx="16" cy="16" r="12"/></clipPath></defs><g clip-path="url(#rim)" stroke="#9a88ff" stroke-width="1.6"><path d="M4 10h24M4 16h24M4 22h24M10 4v24M16 4v24M22 4v24"/></g><circle cx="16" cy="16" r="12.6" fill="none" stroke="#f6f4ef" stroke-width="2"/><rect x="19.2" y="11.2" width="5" height="3.6" fill="#e9c46a"/></svg>
+      <span>Tamizio</span>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a href="#what">What it does</a>
+      <a href="#pack">Evidence pack</a>
+      <a href="#pilot">Pilot</a>
+    </nav>
+    <div class="tools">
+      <nav class="lang" aria-label="Language"><a href="./" aria-current="page">EN</a><a href="../es/" lang="es">ES</a></nav>
+      <button class="pause" type="button" data-pause aria-pressed="false">Pause motion</button>
+      <a class="btn" href="https://tally.so/r/8NxWBP">Request a pilot</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <div class="wrap hero__grid">
+    <div class="hero__text">
+      <p class="hero__kicker">tamiz: Spanish for sieve</p>
+      <h1>Removes personal data from your training sets, then estimates <em>how much it missed.</em></h1>
+      <p class="hero__sub">A command-line tool for teams that fine-tune models on customer or staff data. It runs on your own servers and produces a one-page report you can attach to your DPIA.</p>
+      <div class="hero__cta"><a class="btn" href="https://tally.so/r/8NxWBP">Request a pilot</a><a href="#what">See how it works</a></div>
+    </div>
+    <div class="sieve" aria-hidden="true"><canvas data-sieve></canvas></div>
+  </div>
+  <div class="wrap">
+    <div class="out"><span class="out__k">what goes into training</span><div class="out__line" data-out aria-hidden="true"></div></div>
+    <p class="tally" data-tally aria-live="off">This animation, so far: <b data-c>0</b> caught on the mesh, <i data-s>0</i> slipped through. With your data, Tamizio measures that share on a sample your team labels.</p>
+  </div>
+</div>
+
+<hr class="wire">
+
+<section id="what">
+  <div class="wrap two">
+    <div>
+      <h2 class="sec-h">Support tickets are full of names and ID numbers.</h2>
+      <p class="ticket">Hi, this is <span class="p">Ana Ruiz</span>, customer <span class="p">CUST-48213</span>. My DNI is <span class="p">12345678Z</span>. Please refund to <span class="p">ES91 2100 0418 4502 0005 1332</span> or call me on <span class="p">+34 600 123 456</span>. Thanks, <span class="p">Ana</span></p>
+      <p class="ticket__src">fictional ticket</p>
+    </div>
+    <div>
+      <p class="lead">Tickets, CRM notes, chat logs and call transcripts are some of the best material you have for fine-tuning. They also contain names, DNIs, IBANs, phone numbers and home addresses, and once a model has trained on them there is no reliable way to get them back out.</p>
+      <p class="body">So before a fine-tune, your data protection officer will want to know what was removed and how much was missed. Tamizio gives you both numbers, and the data never leaves your servers.</p>
+    </div>
+  </div>
+
+  <div class="wrap" style="margin-top: 80px">
+    <hr class="wire">
+    <div class="stage">
+      <div><h3>Scan</h3><p class="cmd">$ tamizio scan ./tickets</p></div>
+      <p class="body">Run it on one version of one dataset. Free detectors running locally flag names, emails, phone numbers, IDs, IBANs and addresses. For each type you choose whether to delete it, swap it for a pseudonym made with your own key, or leave it.</p>
+      <div class="state">Hi, this is <span class="ph">[NAME]</span>, customer <span class="ph">CUST_9f2c</span>. My DNI is <span class="ph">[DNI]</span>. Please refund to <span class="ph">[IBAN]</span> or call me on <span class="miss">600 123 456</span>.<span class="note">IDs pseudonymised with your key, the rest deleted. One phone number was not flagged.</span></div>
+    </div>
+    <hr class="wire">
+    <div class="stage">
+      <div><h3>Measure</h3><p class="cmd">missed 6.7% (95% CI 4.8–9.3%)</p></div>
+      <p class="body">Someone on your team labels every piece of PII in a random sample of 300 to 500 items, which takes about 2 to 4 hours. Tamizio compares its own output with those labels and reports the share it missed, with a 95% confidence interval.</p>
+      <div class="state">your label&nbsp;&nbsp;&nbsp;tamizio<br>NAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="p">found</span><br>DNI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="p">found</span><br>IBAN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="p">found</span><br>PHONE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="miss">missed</span><span class="note">Repeated over 480 labelled items, the misses become the rate in the pack.</span></div>
+    </div>
+    <hr class="wire">
+    <div class="stage">
+      <div><h3>Report</h3><p class="cmd">pack.pdf → your DPO</p></div>
+      <p class="body">You get a redacted copy of the dataset and a one-page report to attach to your data protection impact assessment (DPIA, GDPR Art. 35). Your DPO reads it and makes the call.</p>
+      <div class="state">tickets_v3.redacted.jsonl<br>pack.pdf&nbsp;&nbsp;A4, 1 page<span class="note">The pack goes to your DPO. Tamizio never sees it.</span></div>
+    </div>
+    <hr class="wire">
+  </div>
+</section>
+
+<section id="demo" style="padding-top: 0">
+  <div class="wrap">
+    <h2 class="sec-h" style="font-size: clamp(32px, 3.8vw, 56px)">Try it on a fake ticket</h2>
+    <p class="body">This demo is a few regular expressions running in your browser, and it doesn’t send anything. The real tool uses trained detection models and then measures what they miss.</p>
+    <div class="demo" data-demo>
+      <div><label for="t">Paste or type a fictional ticket</label><textarea id="t" spellcheck="false">Hi, this is Ana Ruiz, customer CUST-48213. My DNI is 12345678Z. Please refund to ES91 2100 0418 4502 0005 1332 or call me on +34 600 123 456. Escríbeme a ana.ruiz@example.com si hace falta. Thanks, Ana</textarea></div>
+      <div><span class="k">What goes into training</span><div class="demo__out" data-demo-out aria-live="polite"></div></div>
+      <div class="rules" data-rules><span>What to do with each type:</span></div>
+      <dl class="counts">
+        <div class="found"><dt>Found</dt><dd data-n="found">0</dd></div>
+        <div><dt>Removed</dt><dd data-n="remove">0</dd></div>
+        <div><dt>Pseudonymised</dt><dd data-n="pseudo">0</dd></div>
+        <div><dt>Kept</dt><dd data-n="keep">0</dd></div>
+        <div><dt>Bytes sent out</dt><dd>0</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="local" style="padding-top: 0">
+  <div class="wrap">
+    <h2 class="sec-h" style="font-size: clamp(32px, 3.8vw, 56px)">Where your data goes</h2>
+    <div class="bound">
+      <div class="bound__in">
+        <div><h4>It stays on your servers</h4><p>The tool doesn’t need a network connection. It runs next to the data and sends us nothing.</p></div>
+        <div><h4>You keep the pseudonym key</h4><p>A hashed identifier still counts as personal data while someone holds the key, so the key stays with you.</p></div>
+        <div><h4>No DPA needed for a pilot</h4><p>We never see your data, so there is nothing for a data processing agreement to cover.</p></div>
+      </div>
+      <div class="bound__out"><div><b>0 bytes</b>to Tamizio</div></div>
+    </div>
+    <p class="bound__foot">If you process data for clients, you can give each client their own pack for their DPIA.</p>
+  </div>
+</section>
+
+<hr class="wire">
+
+<section id="pack">
+  <div class="wrap">
+    <h2 class="sec-h">A one-page report for your DPO</h2>
+    <p class="body" style="max-width: 70ch">No redaction tool catches everything. The pack shows how much was probably missed for each type of data, with a margin of error, and lists anything that wasn’t checked. Below is a sample for a made-up helpdesk dataset; the numbers are invented to show the layout. The pack is meant as input to your DPIA. It doesn’t certify compliance.</p>
+    <div class="figs" style="margin-top: 48px">
+      <p><b>107,056</b> PII items found, in 71,480 of 120,000 records.</p>
+      <p><b class="g">98.9%</b> of found items removed or pseudonymised; 1,208 kept by your rule.</p>
+      <p><b>4.8–9.3%</b> of PII estimated missed, measured on 480 items your team labelled.</p>
+      <p><b>5,200–10,600</b> missed PII items estimated to remain in the dataset (share missed applied to items found, corrected for 3.2% false detections).</p>
+    </div>
+    <p class="small">Sample data, fictional.</p>
+
+    <div class="ci">
+      <div>
+        <h3>Share missed, per type (95% confidence interval)</h3>
+        <ul class="bars">
+          <li style="--a:4.1;--p:7;--b:11.6"><span>Names</span><span class="tr"><i></i><s></s></span><span>7%</span></li>
+          <li style="--a:4;--p:7;--b:12"><span>Phones</span><span class="tr"><i></i><s></s></span><span>7%</span></li>
+          <li style="--a:5.5;--p:9;--b:14.4"><span>IDs</span><span class="tr"><i></i><s></s></span><span>9%</span></li>
+          <li style="--a:14.3;--p:21;--b:29.6"><span>Addresses</span><span class="tr"><i></i><s></s></span><span>21%</span></li>
+          <li style="--a:0;--p:0;--b:35"><span>IBAN</span><span class="tr"><i></i><s></s></span><span>0%</span></li>
+          <li class="tot" style="--a:4.8;--p:6.7;--b:9.3"><span>Total</span><span class="tr"><i></i><s></s></span><span>6.7%</span></li>
+        </ul>
+        <div class="axis"><span></span><span><span>0</span><span>10</span><span>20</span><span>30</span><span>40%</span></span><span></span></div>
+        <p class="body" style="margin-top: 18px; font-size: 15px">IBAN: 0 missed out of 7 labelled, which still leaves room for up to 35% missed. The pack won’t call a type clean just because the sample had no misses.</p>
+      </div>
+      <div class="slider" data-ci>
+        <h3>How many items to label</h3>
+        <p class="body" style="font-size: 15px">Same 6.7% miss rate, different sample sizes. Label more items and the interval gets narrower.</p>
+        <label for="n" class="mono" style="color: var(--mute)">Labelled items: <span data-ci-n>480</span></label>
+        <input id="n" type="range" min="100" max="2000" step="20" value="480" data-ci-range>
+        <p class="big" data-ci-out>4.8–9.3%</p>
+        <p class="mono" style="color: var(--dim)">95% CI <span data-ci-h>· about 2 to 4 hours of labelling</span></p>
+        <div class="tr"><i data-ci-band></i></div>
+        <div class="axis" style="grid-template-columns: 1fr"><span><span>0</span><span>5</span><span>10</span><span>15</span><span>20%</span></span></div>
+      </div>
+    </div>
+
+    <div class="packdoc">
+      <a href="../assets/sample-evidence-pack.pdf"><img src="../assets/sample-evidence-pack-620.webp" width="620" height="878" alt="Sample evidence pack, one A4 page: data checked, summary figures, PII found and action taken per type, share missed with confidence intervals, recall on a public benchmark, and what was not checked." loading="lazy"></a>
+      <div>
+        <ol>
+          <li><span>§1–2</span>What was found, and what was done. The dataset checked, its fingerprint, and the totals: found, removed, pseudonymised, kept.</li>
+          <li><span>§3</span>How much was probably missed. Per PII type, the share missed on your labelled sample, each with a 95% confidence interval.</li>
+          <li><span>§4</span>Recall on a public benchmark. The same engines and settings on an open English and Spanish set, so you can compare engines.</li>
+          <li><span>§5–6</span>What was not checked. Attachments, other languages and special-category data, followed by a line for your DPO to sign.</li>
+        </ol>
+        <a href="../assets/sample-evidence-pack.pdf">Open the sample PDF (A4, 1 page)</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="wire">
+
+<section id="road">
+  <div class="wrap">
+    <h2 class="sec-h" style="font-size: clamp(32px, 3.8vw, 56px)">Timeline</h2>
+    <ol class="time">
+      <li><span class="d">Nov 2026</span><h4>In development</h4><p>The command-line tool, the measurement method and the pack format are being built.</p></li>
+      <li><span class="d">Dec 2026</span><h4>Spanish benchmark</h4><p>A public benchmark comparing Presidio, GLiNER-PII and OpenAI Privacy Filter on Spanish text. The results will decide which detectors the tool uses.</p></li>
+      <li><span class="d">Jan 2027</span><h4>First pilots</h4><p>One pack on one dataset, on the pilot team’s own machines.</p></li>
+      <li><span class="d">After a pilot</span><h4>Re-run per version</h4><p>Each new dataset version gets its own scan, measurement and pack.</p></li>
+    </ol>
+  </div>
+</section>
+
+<hr class="wire">
+
+<section id="pilot">
+  <div class="wrap two">
+    <div>
+      <h2 class="sec-h">What a pilot involves</h2>
+      <p class="lead">A pilot covers one version of one dataset, run on your machines. Someone on your team spends about 2 to 4 hours labelling a random sample so the tool can measure its misses. At the end your DPO gets the one-page pack to review.</p>
+      <dl class="facts">
+        <div><dt>Status</dt><dd>In development. First pilots are planned from January 2027.</dd></div>
+        <div><dt>Your effort</dt><dd>Labelling every piece of PII in a random sample of 300 to 500 items. We estimate 2 to 4 hours of staff time.</dd></div>
+        <div><dt>Data formats</dt><dd>The first version reads one file format, chosen based on what pilot teams actually use.</dd></div>
+        <div><dt>Detection</dt><dd>Free detectors that run on your machines, picked using the Spanish benchmark.</dd></div>
+        <div><dt>Not in v1</dt><dd>Special-category data (GDPR Art. 9); measured recall beyond English and Spanish, for example Catalan; PDFs and images. The pack lists them as not checked.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <p class="body" style="margin-top: 8px">The form asks for your name, work email, company and role, then these seven questions. Answer in Spanish or English. It is hosted by Tally, a Belgian service that stores answers in the EU.</p>
+      <ol class="qs">
+        <li><b>Do you train or fine-tune models on personal data?</b><span>Which tools or pipeline prepare that training data?</span></li>
+        <li><b>Whose data is it?</b><span>Is it your own users’ or staff data, or your clients’ data?</span></li>
+        <li><b>What would make you need this?</b><span>A request from your DPO, a client asking, an audit?</span></li>
+        <li><b>What do you do today instead?</b><span>And what does that cost you in time or money?</span></li>
+        <li><b>Who signs the purchase?</b><span>Would you pay €3,000 to €6,000 for a pilot, and €8,000 to €15,000 a year after that?</span></li>
+        <li><b>How often would you re-run it?</b><span>For example, for each new dataset version.</span></li>
+        <li><b>Would you try it on your own data?</b><span>If yes, which dataset, and roughly how many records?</span></li>
+      </ol>
+      <p class="body">You can also email the answers to <a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a>. If you only want the Spanish benchmark, <a href="mailto:hello@tamizio.eu?subject=Spanish%20benchmark">email us and we’ll send it when it’s out.</a></p>
+      <p><a href="../privacy.html">Privacy notice</a></p>
+    </div>
+  </div>
+
+  <div class="wrap" style="margin-top: 90px">
+    <h2 class="sec-h" style="font-size: clamp(32px, 3.8vw, 56px)">Pilot pricing</h2>
+    <div class="price">
+      <div><p class="k">Pilot</p><p class="v">€3,000–€6,000</p><p class="d">One evidence pack on one version of one dataset.</p></div>
+      <div><p class="k">After the pilot</p><p class="v">€8,000–€15,000<small> a year</small></p><p class="d">Re-run it on each new dataset version.</p></div>
+    </div>
+    <p class="body">Both ranges are estimates for now. The form asks what you’d be willing to pay. You pay after you’ve seen the pack for your own data.</p>
+    <div class="final"><a class="btn" href="https://tally.so/r/8NxWBP">Request a pilot</a><span class="body">We reply by email, in Spanish or English.</span></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><div class="wm">Tamizio</div><p style="margin-top: 10px">The name comes from tamiz, Spanish for sieve.</p></div>
+    <div>
+      <nav><a href="#what">What it does</a><a href="#pack">Evidence pack</a><a href="#pilot">Pilot</a><a href="https://tally.so/r/8NxWBP">Request a pilot</a><a href="mailto:hello@tamizio.eu">hello@tamizio.eu</a><a href="../privacy.html">Privacy notice</a></nav>
+      <p style="margin-top: 14px">Tamizio. Andreu Paneque, Spain. This site uses no cookies or analytics. Updated December 2026.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let paused = reduce;
+const pauseBtn = $("[data-pause]");
+pauseBtn.addEventListener("click", () => { paused = !paused; pauseBtn.setAttribute("aria-pressed", String(paused)); pauseBtn.textContent = paused ? "Play motion" : "Pause motion"; if (!paused) last = performance.now(); });
+
+/* ------------------------------------------------------------ the sieve */
+// Fictional tickets. {TYPE:text} marks personal data.
+const TICKETS = [
+  "Hi, this is {NAME:Ana Ruiz}, customer {ID:CUST-48213}. My DNI is {DNI:12345678Z}. Please refund to {IBAN:ES91 2100 0418 4502 0005 1332} or call me on {PHONE:+34 600 123 456}.",
+  "Buenas, soy {NAME:Jordi Puig}. El pedido no llegó a {ADDR:Carrer de Sants 112}, Barcelona. Mi móvil es {PHONE:612 448 903}.",
+  "Order still missing. Ship to {NAME:Lucía Gómez}, {ADDR:Calle Alfonso XII 4}, Madrid. Email {EMAIL:lgomez@example.com}.",
+  "Cancel the direct debit on {IBAN:ES12 0049 1500 0512 3456 7892}, account holder {NAME:Marta Ibáñez}, NIE {DNI:X1234567L}.",
+  "Agent note: caller {NAME:Pablo Herrero} verified with DNI {DNI:48291736K}, wants a callback on {PHONE:+34 655 019 274} after 18h.",
+  "Hola, me cobrasteis dos veces. Soy cliente {ID:CUST-90417}, {NAME:Elena Vidal}, {EMAIL:elena.vidal@example.org}."
+];
+const parse = t => {
+  const out = []; const re = /\{(\w+):([^}]+)\}|(\S+)/g; let m;
+  while ((m = re.exec(t))) {
+    if (m[1]) { // a PII span may carry punctuation right after it
+      const nx = t.slice(re.lastIndex).match(/^[.,]/); let txt = m[2];
+      if (nx) { re.lastIndex += 1; }
+      out.push({ t: txt, k: m[1], tail: nx ? nx[0] : "" });
+    } else out.push({ t: m[3], k: null });
+  }
+  return out;
+};
+const PH = { NAME: "[NAME]", ID: "CUST_9f2c", DNI: "[DNI]", IBAN: "[IBAN]", PHONE: "[PHONE]", ADDR: "[ADDRESS]", EMAIL: "[EMAIL]" };
+
+const cv = $("[data-sieve]"), ctx = cv.getContext("2d");
+const outEl = $("[data-out]"), cEl = $("[data-c]"), sEl = $("[data-s]");
+let W = 0, H = 0, dpr = 1, meshY = 0, FS = 14;
+const fit = () => {
+  const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); meshY = Math.round(H * (W < 600 ? 0.74 : 0.6)); FS = W < 420 ? 12.5 : 14;
+};
+fit(); addEventListener("resize", fit);
+
+let words = [], caught = [], nCaught = 0, nSlip = 0, ticketI = 0, spawnT = 0, slipBag = 0, last = performance.now();
+const outBuf = []; let simT = 0; const queue = [];
+const emit = (html) => { outBuf.push(html); if (outBuf.length > 8) outBuf.shift(); outEl.innerHTML = `<span>${outBuf.join(" ")}</span>`; };
+
+function spawn() {
+  const toks = parse(TICKETS[ticketI++ % TICKETS.length]);
+  ctx.font = `${FS}px "Geist Mono", monospace`;
+  const pad = 10, maxW = W - pad * 2, lh = FS * 1.7; let x = pad, y = -lh * 4;
+  // lay the ticket out as text, top of the column, so it falls as a block and comes apart on the mesh
+  const lines = []; let line = [];
+  toks.forEach(tk => { const s = tk.t + (tk.tail || ""); const w = ctx.measureText(s).width;
+    if (x + w > pad + maxW && line.length) { lines.push(line); line = []; x = pad; }
+    line.push({ ...tk, s, w, x }); x += w + ctx.measureText(" ").width; });
+  if (line.length) lines.push(line);
+  const top = -lines.length * lh - 10; const made = [];
+  lines.forEach((ln, li) => ln.forEach(tk => {
+    let slip = false;
+    if (tk.k) { slipBag++; slip = slipBag % 13 === 7; } // about one in thirteen gets through
+    const w = { ...tk, y: top + li * lh, vy: 30, delay: 0, jit: (Math.random() - .5) * 18, slip, done: false, a: 1 };
+    words.push(w); made.push(w);
+  }));
+  // the training line fills in once the ticket has passed: placeholders where the mesh held data, the text itself where it slipped
+  queue.push({ at: simT + 7, html: made.map(w => !w.k ? `<span>${esc(w.s)}</span>` : w.slip ? `<span class="slip">${esc(w.t)}</span>${w.tail}` : `<span class="ph">${PH[w.k]}</span>${w.tail}`).join(" ") });
+}
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function step(dt) {
+  simT += dt; while (queue.length && queue[0].at <= simT) emit(queue.shift().html);
+  spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = 6.2; }
+  for (const w of words) {
+    if (w.delay > 0) { w.delay -= dt; continue; }
+    w.vy += (w.y > meshY ? 40 + w.jit : 22) * dt; w.y += w.vy * dt;
+    if (w.k && !w.slip && w.y + 2 >= meshY - FS * 0.2) {
+      // lands on the wire; stacks on anything already lying there
+      const over = c => c.x < w.x + w.w + 6 && w.x < c.x + c.w + 6;
+      let ry = meshY - 4; for (const c of caught) if (over(c)) ry = Math.min(ry, c.y - FS * 1.3);
+      if (ry < meshY - 4 - FS * 1.3 * 2) { caught = caught.filter(c => !over(c)); ry = meshY - 4; } // three high at most: the oldest are shaken off
+      caught.push({ s: w.s, x: w.x, w: w.w, y: ry, life: 16 }); w.done = true; nCaught++; cEl.textContent = nCaught;
+    }
+    if (w.slip && !w.counted && w.y > meshY + 6) { w.counted = true; nSlip++; sEl.textContent = nSlip; }
+    if (!w.k || w.slip) { if (w.y > meshY) w.a = Math.max(0, 1 - (w.y - meshY) / (H - meshY)); if (w.y > H + 20) w.done = true; }
+  }
+  words = words.filter(w => !w.done);
+  for (const c of caught) c.life -= dt; caught = caught.filter(c => c.life > 0);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // woven mesh: two rows of weft, warp every 9px going over and under
+  const y0 = meshY;
+  ctx.lineWidth = 1.2;
+  for (let r = 0; r < 3; r++) {
+    const yy = y0 + r * 5; ctx.strokeStyle = r === 1 ? "#9a88ff" : "#4a3f8f"; ctx.beginPath();
+    for (let x = 0; x <= W; x += 3) { const yv = yy + Math.sin((x / 9 + r) * Math.PI) * 0.9; x ? ctx.lineTo(x, yv) : ctx.moveTo(x, yv); }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#4a3f8f"; ctx.beginPath();
+  for (let x = 4; x < W; x += 9) { ctx.moveTo(x, y0 - 3); ctx.lineTo(x, y0 + 13); } ctx.stroke();
+  ctx.font = `${FS}px "Geist Mono", monospace`; ctx.textBaseline = "alphabetic";
+  for (const c of caught) { ctx.globalAlpha = Math.min(1, c.life / 4); ctx.fillStyle = "#e9c46a"; ctx.fillText(c.s, c.x, c.y); ctx.fillRect(c.x, c.y + 3, c.w, 1.5); }
+  for (const w of words) {
+    if (w.delay > 0 && w.y < 0) continue;
+    ctx.globalAlpha = w.a;
+    if (w.slip && w.y > meshY) { ctx.fillStyle = "#f6f4ef"; ctx.fillText(w.s, w.x, w.y);
+      ctx.strokeStyle = "#f6f4ef"; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= w.w; x += 2) { const yy = w.y + 5 + Math.sin(x / 2.2) * 1.4; x ? ctx.lineTo(w.x + x, yy) : ctx.moveTo(w.x, yy); } ctx.stroke(); }
+    else { ctx.fillStyle = w.k ? "#e9c46a" : (w.y > meshY ? "#a9a5b4" : "#d8d5df"); ctx.fillText(w.s, w.x, w.y); }
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#6f6a7d"; ctx.font = `11px "Geist Mono", monospace`;
+  ctx.fillText("tickets", 10, 18); ctx.fillText("mesh", W - 40, meshY + 30);
+}
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused && W > 0) { step(dt); draw(); }
+  requestAnimationFrame(loop);
+}
+if (reduce) { for (let i = 0; i < 1400; i++) step(1 / 60); draw(); }
+document.fonts.ready.then(() => { last = performance.now(); requestAnimationFrame(loop); });
+
+/* ------------------------------------------------------------ demo */
+const RULES = [
+  { k: "EMAIL", re: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, def: "remove" },
+  { k: "IBAN", re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g, def: "remove" },
+  { k: "CUSTOMER_ID", re: /\bCUST-\d{4,7}\b/g, def: "pseudo" },
+  { k: "DNI", re: /\b\d{8}[A-HJ-NP-TV-Z]\b/g, def: "remove" },
+  { k: "NIE", re: /\b[XYZ]\d{7}[A-HJ-NP-TV-Z]\b/g, def: "remove" },
+  { k: "PHONE", re: /(?:\+\d{1,3}[ -]?)?\b[6789]\d{2}[ -]?\d{3}[ -]?\d{3}\b/g, def: "remove" },
+  { k: "ADDRESS", re: /\b(?:Calle|C\/|Avenida|Avda\.?|Plaza|Paseo|Carrer)\s+(?:de\s+(?:la\s+)?)?[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*,?\s+\d+[A-Za-z]?\b|\b\d+\s+[A-Z][a-z]+\s+(?:Street|St|Road|Rd|Avenue|Ave|Lane)\b/g, def: "remove" },
+  { k: "NAME", re: /\b(?:Ana|María|Maria|José|Jose|Juan|Carlos|Laura|Lucía|Lucia|Pablo|Javier|Elena|Sofía|Sofia|David|Marta|Tom|John|Sarah|Emma|James|Anna|Peter|Paul|Andrea|Sergio|Pedro|Carmen|Isabel|Miguel|Jordi|Montse|Luis|Diego|Alba|Irene|Raquel|Jorge|Daniel|Cristina|Paula|Mark|Lisa|Kate|Ben|Alice)\b(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,2}/g, def: "remove" }
+];
+const demo = $("[data-demo]");
+const ta = $("textarea", demo), dout = $("[data-demo-out]", demo), rulesEl = $("[data-rules]", demo);
+const act = {};
+RULES.forEach(r => { act[r.k] = r.def; const l = document.createElement("label"); l.style.margin = "0";
+  l.innerHTML = `${r.k.toLowerCase().replace("_", " ")}<select><option value="remove">delete</option><option value="pseudo">pseudonym</option><option value="keep">keep</option></select>`;
+  const s = $("select", l); s.value = r.def; s.addEventListener("change", () => { act[r.k] = s.value; run(); }); rulesEl.appendChild(l); });
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).slice(0, 4); };
+function run() {
+  const t = ta.value; const hits = [];
+  RULES.forEach(r => { r.re.lastIndex = 0; let m; while ((m = r.re.exec(t))) { if (!hits.some(h => m.index < h.e && m.index + m[0].length > h.s)) hits.push({ s: m.index, e: m.index + m[0].length, k: r.k, v: m[0] }); } });
+  hits.sort((a, b) => a.s - b.s);
+  const n = { found: hits.length, remove: 0, pseudo: 0, keep: 0 }; let html = "", i = 0;
+  hits.forEach(h => { html += esc(t.slice(i, h.s)); const a = act[h.k]; n[a]++;
+    html += a === "remove" ? `<span class="ph">[${h.k}]</span>` : a === "pseudo" ? `<span class="ph">${h.k}_${hash(h.v)}</span>` : `<span class="keep">${esc(h.v)}</span>`; i = h.e; });
+  html += esc(t.slice(i)); dout.innerHTML = html;
+  Object.keys(n).forEach(k => { const el = $(`[data-n="${k}"]`, demo); if (el) el.textContent = n[k]; });
+}
+ta.addEventListener("input", run); run();
+
+/* ------------------------------------------------------------ CI slider (Wilson interval) */
+const ci = $("[data-ci]");
+const range = $("[data-ci-range]", ci), nOut = $("[data-ci-n]", ci), cout = $("[data-ci-out]", ci), band = $("[data-ci-band]", ci), hrs = $("[data-ci-h]", ci);
+const P = 32 / 480, Z = 1.96, MAXP = 20, pct = v => v.toFixed(1);
+const upd = () => { const n = +range.value; const d = 1 + Z * Z / n, c = P + Z * Z / (2 * n), h = Z * Math.sqrt(P * (1 - P) / n + Z * Z / (4 * n * n));
+  const lo = (c - h) / d * 100, hi = (c + h) / d * 100; nOut.textContent = n; cout.textContent = `${pct(lo)}–${pct(hi)}%`;
+  band.style.left = `${lo / MAXP * 100}%`; band.style.width = `${(hi - lo) / MAXP * 100}%`;
+  const h1 = Math.max(1, Math.round(n / 480 * 2)), h2 = Math.max(h1 + 1, Math.round(n / 480 * 4)); hrs.textContent = `· about ${h1} to ${h2} hours of labelling`; };
+range.addEventListener("input", upd); upd();
+})();
+</script>
+</body>
+</html>
